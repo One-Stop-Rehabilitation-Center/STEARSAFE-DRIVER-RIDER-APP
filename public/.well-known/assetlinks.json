@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.stearsafe.rider.driver.portal",
+      "sha256_cert_fingerprints": [
+        "14:6D:E9:7D:0C:52:AB:71:0D:37:78:A6:61:94:02:66:94:22:98:83:8B:44:83:A2:38:08:92:DF:D3:53:F4:77"
+      ]
+    }
+  }
+]

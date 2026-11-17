@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="50%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#050811" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#050811"/>
+  <circle cx="256" cy="256" r="220" fill="url(#glow)"/>
+  <rect x="20" y="20" width="472" height="472" rx="92" fill="none" stroke="url(#grad)" stroke-width="6" opacity="0.6"/>
+  <!-- Stylized Shield & Tear Emblem -->
+  <path d="M256 90 L390 148 C390 280 290 380 256 420 C222 380 122 280 122 148 Z" fill="none" stroke="url(#grad)" stroke-width="14" stroke-linejoin="round"/>
+  <!-- Broadcast / Radio waves -->
+  <circle cx="256" cy="235" r="32" fill="#06b6d4"/>
+  <path d="M196 235 A60 60 0 0 1 316 235" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round"/>
+  <path d="M172 235 A84 84 0 0 1 340 235" fill="none" stroke="#60a5fa" stroke-width="7" stroke-linecap="round" opacity="0.8"/>
+  <path d="M148 235 A108 108 0 0 1 364 235" fill="none" stroke="#a78bfa" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+  <!-- Text monogram S.T.E.A.R.S. -->
+  <text x="256" y="340" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="900" fill="#ffffff" text-anchor="middle" letter-spacing="4">STEARSAFE</text>
+  <text x="256" y="375" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#38bdf8" text-anchor="middle" letter-spacing="3">T.E.A.R.S. NETWORK</text>
+</svg>

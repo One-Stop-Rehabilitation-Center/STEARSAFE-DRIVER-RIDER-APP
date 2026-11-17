@@ -1,0 +1,64 @@
+{
+  "id": "com.stearsafe.rider.driver.portal",
+  "name": "T.E.A.R.S. Channel, TEA Radio & STEARSafe Network",
+  "short_name": "TEARS Network",
+  "description": "Detroit's 24/7 Live OTT Television, TEA Radio Broadcast Network, and Patented Hands-Free STEARSafe Mobility.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#050811",
+  "background_color": "#050811",
+  "lang": "en",
+  "categories": ["entertainment", "music", "news", "navigation", "travel"],
+  "shortcuts": [
+    {
+      "name": "Watch T.E.A.R.S. Channel 24/7 TV",
+      "short_name": "TEARS TV",
+      "description": "Watch Detroit Live Community News & 70/30 Cinema OTT",
+      "url": "/?view=tv",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Listen to TEA Radio Network",
+      "short_name": "TEA Radio",
+      "description": "Detroit Motown Soul, Jazz & Community Voices",
+      "url": "/?view=radio",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "My Channel Broadcaster Studio",
+      "short_name": "My Channel",
+      "description": "Live Broadcaster Console & 70/30 Revenue Hub for Jeanell Detroit",
+      "url": "/?view=mychannel",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "STEARSafe Mobility Portal",
+      "short_name": "STEARSafe",
+      "description": "Anti-Drunk, Anti-Sleepy, Zero-Fraud Safe Ride Booking",
+      "url": "/?view=mobility",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    }
+  ],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
