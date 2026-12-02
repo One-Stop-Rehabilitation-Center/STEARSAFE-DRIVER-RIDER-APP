@@ -542,28 +542,36 @@ async function startServer() {
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
-    res.send(`<!DOCTYPE html>
+    res.status(200).send(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>STEARSafe × Ring Account Linking</title></head>
-<body style="background:#050811;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px;max-width:480px;margin:40px auto;">
-  <h2 style="margin:0 0 8px;color:#fff;">STEARSafe × Ring Account Linking</h2>
-  <p style="color:#94a3b8;font-size:14px;line-height:1.5;">Sign in to your STEARSafe account to complete Ring curb arrival alerts, package verification, and dual-camera watch (Zero Local-Device Honeypot Storage).</p>
-  <form id="ringLinkForm" method="POST" action="/api/ring/account-link/confirm" style="display:flex;flex-direction:column;gap:12px;margin-top:20px;">
-    <input type="hidden" name="nonce" value="${sanitizeText(nonce, 128)}" />
-    <label style="font-size:13px;color:#cbd5e1;">STEARSafe Email
-      <input type="email" name="email" required placeholder="support@tearschannel.online" style="width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;" />
-    </label>
-    <label style="font-size:13px;color:#cbd5e1;">Password
-      <input type="password" name="password" required placeholder="Enter password" style="width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;" />
-    </label>
-    <button type="submit" style="margin-top:6px;padding:12px 16px;border:0;border-radius:10px;background:#22d3ee;color:#050811;font-weight:700;font-size:14px;cursor:pointer;">Sign In &amp; Link Ring Account</button>
-  </form>
-  <script>
-    if (window.opener) {
-      window.opener.postMessage({ type: 'RING_OAUTH_SUCCESS' }, '*');
-      window.close();
-    }
-  </script>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sign In — STEARSafe × Ring Account Linking</title>
+</head>
+<body style="background:#050811;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;padding:24px;min-height:100vh;display:flex;align-items:center;justify-content:center;margin:0;">
+  <main style="width:100%;max-width:460px;background:#0b1120;border:1px solid rgba(56,189,248,0.3);border-radius:20px;padding:28px;box-sizing:border-box;">
+    <h1 style="margin:0 0 8px;color:#fff;font-size:22px;">Sign In to Link Ring with STEARSafe</h1>
+    <p style="color:#94a3b8;font-size:14px;line-height:1.5;margin:0 0 20px;">
+      Sign in to your STEARSafe account and confirm consent to connect your Ring devices for arrival alerts, package verification, and dual-camera safety watch (Zero Local-Device Honeypot Storage).
+    </p>
+    <form id="ringLinkForm" method="POST" action="/api/ring/account-link/confirm" style="display:flex;flex-direction:column;gap:14px;">
+      <input type="hidden" name="nonce" value="${sanitizeText(nonce, 128)}" />
+      <label for="email" style="font-size:13px;color:#cbd5e1;font-weight:600;">Email Address
+        <input id="email" type="email" name="email" autocomplete="email" required placeholder="you@example.com" style="width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:14px;" />
+      </label>
+      <label for="password" style="font-size:13px;color:#cbd5e1;font-weight:600;">Password
+        <input id="password" type="password" name="password" autocomplete="current-password" required placeholder="Enter your password" style="width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:14px;" />
+      </label>
+      <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#cbd5e1;line-height:1.4;cursor:pointer;">
+        <input type="checkbox" name="consent" value="accepted" checked required style="margin-top:3px;width:16px;height:16px;" />
+        <span>I authorize STEARSafe to link with my Amazon Ring account for ride arrivals, delivery verification, and opt-in safety alerts.</span>
+      </label>
+      <button type="submit" style="margin-top:4px;padding:13px 16px;border:0;border-radius:12px;background:#22d3ee;color:#050811;font-weight:800;font-size:15px;cursor:pointer;">
+        Sign In &amp; Authorize Ring Link
+      </button>
+    </form>
+  </main>
 </body>
 </html>`);
   };
@@ -597,10 +605,17 @@ async function startServer() {
     res.status(200).send(`<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>STEARSafe × Ring Integration Active</title></head>
-<body style="background:#050811;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px;max-width:480px;margin:40px auto;text-align:center;">
-  <h2 style="margin:0 0 10px;color:#34d399;">STEARSafe × Ring Integration Active</h2>
-  <p style="color:#cbd5e1;font-size:14px;line-height:1.5;">Your Ring account is now linked to STEARSafe. Curb arrivals, package verification, and dual-camera watch are active.</p>
-  <a href="/?view=ring" style="display:inline-block;margin-top:16px;padding:12px 20px;border-radius:10px;background:#22d3ee;color:#050811;font-weight:700;text-decoration:none;">Open STEARSafe Portal</a>
+<body style="background:#050811;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;padding:24px;min-height:100vh;display:flex;align-items:center;justify-content:center;margin:0;">
+  <main style="width:100%;max-width:460px;background:#0b1120;border:1px solid rgba(52,211,153,0.4);border-radius:20px;padding:28px;text-align:center;">
+    <h1 style="margin:0 0 10px;color:#34d399;font-size:22px;">STEARSafe × Ring Integration Active</h1>
+    <p style="color:#cbd5e1;font-size:14px;line-height:1.5;">Your Ring account is now securely linked to STEARSafe. Curb arrivals, package verification, and dual-camera watch are active.</p>
+    <a href="/?view=ring" style="display:inline-block;margin-top:16px;padding:12px 20px;border-radius:10px;background:#22d3ee;color:#050811;font-weight:700;text-decoration:none;">Open STEARSafe Portal</a>
+  </main>
+  <script>
+    if (window.opener) {
+      window.opener.postMessage({ type: 'RING_OAUTH_SUCCESS' }, '*');
+    }
+  </script>
 </body>
 </html>`);
   });
