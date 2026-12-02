@@ -1227,6 +1227,19 @@ async function startServer() {
   // ==========================================================================
 
   if (!IS_PROD) {
+    // Serve /sw.js with valid JS MIME type in dev mode as well so direct index.html SW registration works cleanly
+    app.get('/sw.js', (_req: Request, res: Response) => {
+      const builtSwPath = path.join(DIST_DIR, 'sw.js');
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      res.setHeader('Service-Worker-Allowed', '/');
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      if (fs.existsSync(builtSwPath)) {
+        res.sendFile(builtSwPath);
+        return;
+      }
+      res.send("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});");
+    });
+
     // Serve a WebSocket-free /@vite/client runtime shim in dev so Vite's CSS &
     // React modules work seamlessly behind HTTP-only proxies with zero WS errors.
     app.get('/@vite/client', (_req: Request, res: Response) => {
