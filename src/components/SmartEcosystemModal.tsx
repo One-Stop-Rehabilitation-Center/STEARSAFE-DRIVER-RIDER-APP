@@ -184,7 +184,7 @@ export const SmartEcosystemModal: React.FC<SmartEcosystemModalProps> = ({
 
   const PROD_BASE =
     ringStatus?.ringConsoleUrls.homepage ||
-    'https://ais-pre-3u7bq5xl4hpn6mz6k6jmej-401364820245.us-west2.run.app';
+    'https://stearsaferiderdriverapp.com';
 
   const SHORT_DESCRIPTION =
     'Ring-verified safe rides, anti-theft delivery claims, SOS alerts & Smart TV.';

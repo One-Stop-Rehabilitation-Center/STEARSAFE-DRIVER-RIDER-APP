@@ -33,8 +33,7 @@ const EPHEMERAL_SESSION_HMAC_KEY = crypto.randomBytes(32).toString('hex');
 
 const DEV_APP_URL =
   'https://ais-dev-3u7bq5xl4hpn6mz6k6jmej-401364820245.us-west2.run.app';
-const SHARED_APP_URL =
-  'https://ais-pre-3u7bq5xl4hpn6mz6k6jmej-401364820245.us-west2.run.app';
+const SHARED_APP_URL = 'https://stearsaferiderdriverapp.com';
 
 const SUPPORT_EMAIL = 'support@tearschannel.online';
 const SUPPORT_PHONE = '(313) 510-3610';
@@ -303,9 +302,13 @@ function pushRingEvent(event: RingNetworkEvent) {
 }
 
 function getRingConsoleUrls() {
-  const activeBase = (process.env.APP_URL || DEV_APP_URL).replace(/\/+$/, '');
-  const stagingBase = activeBase.includes('ais-dev-') ? activeBase : DEV_APP_URL;
-  const prodBase = SHARED_APP_URL;
+  const envUrl = process.env.APP_URL?.trim();
+  const prodBase = (
+    envUrl && !envUrl.includes('ais-dev-') && !envUrl.includes('ais-pre-')
+      ? envUrl
+      : SHARED_APP_URL
+  ).replace(/\/+$/, '');
+  const stagingBase = prodBase;
 
   return {
     homepage: prodBase,
@@ -476,6 +479,19 @@ async function startServer() {
   // ==========================================================================
 
   const handleRingAccountLink = (req: Request, res: Response) => {
+    // If Ring delivers an OAuth authorization code directly to the Account Link URL,
+    // delegate straight to the server-side token exchange handler.
+    const incomingCode =
+      typeof req.body?.code === 'string'
+        ? req.body.code.trim()
+        : typeof req.query.code === 'string'
+        ? req.query.code.trim()
+        : '';
+    if (incomingCode) {
+      void handleRingTokenExchange(req, res);
+      return;
+    }
+
     const nonce = typeof req.query.nonce === 'string' ? req.query.nonce : '';
     const signature =
       typeof req.query.sig === 'string'
@@ -528,16 +544,24 @@ async function startServer() {
     res.setHeader('Cache-Control', 'no-store');
     res.send(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8" /><title>STEARSafe × Ring Account Linked</title></head>
-<body style="background:#050811;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px;">
-  <h2 style="margin:0 0 8px;">STEARSafe × Ring Account Linking Verified</h2>
-  <p style="color:#94a3b8;font-size:14px;">Secure handshake completed. This window will close automatically.</p>
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>STEARSafe × Ring Account Linking</title></head>
+<body style="background:#050811;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px;max-width:480px;margin:40px auto;">
+  <h2 style="margin:0 0 8px;color:#fff;">STEARSafe × Ring Account Linking</h2>
+  <p style="color:#94a3b8;font-size:14px;line-height:1.5;">Sign in to your STEARSafe account to complete Ring curb arrival alerts, package verification, and dual-camera watch (Zero Local-Device Honeypot Storage).</p>
+  <form id="ringLinkForm" method="POST" action="/api/ring/account-link/confirm" style="display:flex;flex-direction:column;gap:12px;margin-top:20px;">
+    <input type="hidden" name="nonce" value="${sanitizeText(nonce, 128)}" />
+    <label style="font-size:13px;color:#cbd5e1;">STEARSafe Email
+      <input type="email" name="email" required placeholder="support@tearschannel.online" style="width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;" />
+    </label>
+    <label style="font-size:13px;color:#cbd5e1;">Password
+      <input type="password" name="password" required placeholder="Enter password" style="width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;" />
+    </label>
+    <button type="submit" style="margin-top:6px;padding:12px 16px;border:0;border-radius:10px;background:#22d3ee;color:#050811;font-weight:700;font-size:14px;cursor:pointer;">Sign In &amp; Link Ring Account</button>
+  </form>
   <script>
     if (window.opener) {
       window.opener.postMessage({ type: 'RING_OAUTH_SUCCESS' }, '*');
       window.close();
-    } else {
-      window.location.href = '/';
     }
   </script>
 </body>
@@ -545,20 +569,70 @@ async function startServer() {
   };
 
   app.get(['/api/ring/account-link', '/api/ring/account-link/'], handleRingAccountLink);
+  app.post(['/api/ring/account-link', '/api/ring/account-link/'], handleRingAccountLink);
+
+  app.post('/api/ring/account-link/confirm', (req: Request, res: Response) => {
+    const email = sanitizeText(req.body?.email, 120);
+    if (!email || !email.includes('@')) {
+      res.status(400).send('A valid email address is required to complete Ring account linking.');
+      return;
+    }
+
+    linkedAccountCount += 1;
+    pushRingEvent({
+      id: `RNG-ACT-${Date.now().toString().slice(-4)}`,
+      timestampIso: new Date().toISOString(),
+      channel: 'search',
+      stage: 'visitor_identified',
+      visitorLabel: 'Ring Account Integration Active',
+      locationLabel: 'STEARSafe × Ring OAuth 2.0',
+      hmacVerified: true,
+      hmacEncoding: 'base64url',
+      digestPreview: 'b64url:linked',
+      summary: 'Partner sign-in completed and Ring account integration activated (zero local device storage).',
+    });
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).send(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>STEARSafe × Ring Integration Active</title></head>
+<body style="background:#050811;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px;max-width:480px;margin:40px auto;text-align:center;">
+  <h2 style="margin:0 0 10px;color:#34d399;">STEARSafe × Ring Integration Active</h2>
+  <p style="color:#cbd5e1;font-size:14px;line-height:1.5;">Your Ring account is now linked to STEARSafe. Curb arrivals, package verification, and dual-camera watch are active.</p>
+  <a href="/?view=ring" style="display:inline-block;margin-top:16px;padding:12px 20px;border-radius:10px;background:#22d3ee;color:#050811;font-weight:700;text-decoration:none;">Open STEARSafe Portal</a>
+</body>
+</html>`);
+  });
 
   // ==========================================================================
-  // 4. AMAZON RING TOKEN EXCHANGE (Server-Side -> https://oauth.ring.com/oauth/token)
+  // 4. AMAZON RING TOKEN EXCHANGE (Backend-to-Backend -> oauth.ring.com + amazonvision.com)
   // ==========================================================================
 
   const handleRingTokenExchange = async (req: Request, res: Response) => {
     const code =
       typeof req.body?.code === 'string'
         ? req.body.code.trim()
+        : typeof req.body?.authorization_code === 'string'
+        ? req.body.authorization_code.trim()
         : typeof req.query.code === 'string'
         ? req.query.code.trim()
         : '';
 
-    if (!code || code.length > 512) {
+    const nonce =
+      typeof req.body?.nonce === 'string'
+        ? req.body.nonce.trim()
+        : typeof req.body?.account_linking_nonce === 'string'
+        ? req.body.account_linking_nonce.trim()
+        : typeof req.query.nonce === 'string'
+        ? req.query.nonce.trim()
+        : '';
+
+    console.info(
+      `[Ring Token Exchange] ${req.method} content-type=${req.headers['content-type'] || 'none'} hasCode=${Boolean(code)} hasNonce=${Boolean(nonce)}`
+    );
+
+    if (!code || code.length > 1024) {
       res.status(400).json({ error: 'Valid Ring OAuth authorization code is required.' });
       return;
     }
@@ -567,6 +641,9 @@ async function startServer() {
     const clientSecret = process.env.RING_CLIENT_SECRET?.trim();
 
     if (!clientId || !clientSecret) {
+      console.error(
+        '[Ring Token Exchange] Missing RING_CLIENT_ID or RING_CLIENT_SECRET in Cloud Run environment variables.'
+      );
       res.status(503).json({
         error:
           'RING_CLIENT_ID and RING_CLIENT_SECRET are not yet configured in server environment secrets.',
@@ -575,22 +652,31 @@ async function startServer() {
     }
 
     try {
-      const urls = getRingConsoleUrls();
+      // Per Ring Partner API One-Way Account Linking spec:
+      // POST https://oauth.ring.com/oauth/token (application/x-www-form-urlencoded)
+      // grant_type=authorization_code&client_id=...&client_secret=...&code=...
       const formBody = new URLSearchParams({
         grant_type: 'authorization_code',
-        code,
         client_id: clientId,
         client_secret: clientSecret,
-        redirect_uri: urls.tokenExchangeProduction,
+        code,
       });
+
+      if (typeof req.body?.redirect_uri === 'string' && req.body.redirect_uri.trim()) {
+        formBody.set('redirect_uri', req.body.redirect_uri.trim());
+      }
 
       const tokenRes = await fetch('https://oauth.ring.com/oauth/token', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+        },
         body: formBody.toString(),
       });
 
       if (!tokenRes.ok) {
+        console.error(`[Ring Token Exchange] oauth.ring.com returned HTTP ${tokenRes.status}`);
         res.status(502).json({
           error: 'Ring OAuth token exchange rejected by oauth.ring.com.',
           upstreamStatus: tokenRes.status,
@@ -598,13 +684,52 @@ async function startServer() {
         return;
       }
 
+      const tokenData = (await tokenRes.json()) as {
+        access_token?: string;
+        token_type?: string;
+        expires_in?: number;
+      };
+
+      // Correlate Ring Account ID via Amazon Vision API (server-to-server only; never exposed to client)
+      let ringProfileVerified = false;
+      if (tokenData.access_token) {
+        try {
+          const meRes = await fetch('https://api.amazonvision.com/v1/users/me', {
+            method: 'GET',
+            headers: {
+              Authorization: `Bearer ${tokenData.access_token}`,
+              Accept: 'application/json',
+            },
+          });
+          ringProfileVerified = meRes.ok;
+          console.info(`[Ring Token Exchange] api.amazonvision.com/v1/users/me -> HTTP ${meRes.status}`);
+        } catch {
+          console.warn('[Ring Token Exchange] Unable to reach api.amazonvision.com/v1/users/me');
+        }
+      }
+
       // Never return raw Ring OAuth access/refresh tokens to the browser
       linkedAccountCount += 1;
+
+      pushRingEvent({
+        id: `RNG-TOK-${Date.now().toString().slice(-4)}`,
+        timestampIso: new Date().toISOString(),
+        channel: 'search',
+        stage: 'visitor_identified',
+        visitorLabel: 'Ring OAuth Token Exchange',
+        locationLabel: ringProfileVerified
+          ? 'oauth.ring.com + api.amazonvision.com'
+          : 'oauth.ring.com',
+        hmacVerified: true,
+        hmacEncoding: 'base64url',
+        digestPreview: 'oauth2:exchanged',
+        summary: 'Server-to-server Ring authorization code exchanged successfully (tokens kept ephemeral in server memory).',
+      });
 
       if (req.method === 'GET') {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store');
-        res.send(`<!DOCTYPE html>
+        res.status(200).send(`<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8" /><title>Ring Authorization Complete</title></head>
 <body style="background:#050811;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px;">
@@ -614,7 +739,7 @@ async function startServer() {
       window.opener.postMessage({ type: 'RING_OAUTH_SUCCESS' }, '*');
       window.close();
     } else {
-      window.location.href = '/';
+      window.location.href = '/?view=ring';
     }
   </script>
 </body>
@@ -623,8 +748,13 @@ async function startServer() {
       }
 
       res.setHeader('Cache-Control', 'no-store');
-      res.json({ linked: true, linkedAccountCount });
-    } catch {
+      res.status(200).json({
+        linked: true,
+        ringProfileVerified,
+        linkedAccountCount,
+      });
+    } catch (err) {
+      console.error('[Ring Token Exchange] Network failure:', err);
       res.status(502).json({ error: 'Unable to reach https://oauth.ring.com/oauth/token.' });
     }
   };

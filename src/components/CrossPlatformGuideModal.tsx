@@ -27,7 +27,7 @@ export const CrossPlatformGuideModal: React.FC<CrossPlatformGuideModalProps> = (
   if (!isOpen) return null;
 
   const DEV_URL = 'https://ais-dev-3u7bq5xl4hpn6mz6k6jmej-401364820245.us-west2.run.app';
-  const PREVIEW_URL = 'https://ais-pre-3u7bq5xl4hpn6mz6k6jmej-401364820245.us-west2.run.app';
+  const PREVIEW_URL = 'https://stearsaferiderdriverapp.com';
   const PWABUILDER_DEV = `https://www.pwabuilder.com/reportcard?site=${DEV_URL}`;
   const PWABUILDER_PRE = `https://www.pwabuilder.com/reportcard?site=${PREVIEW_URL}`;
   const APP_ID = 'com.stearsafe.rider.driver.portal';
