@@ -1,31 +1,30 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Car, 
-  Tv, 
-  Radio, 
-  Layers, 
-  ShieldCheck, 
-  Navigation, 
-  MapPin, 
-  Volume2, 
-  VolumeX, 
-  Bot, 
-  CreditCard, 
-  Building2, 
-  AlertTriangle, 
-  CheckCircle2, 
-  Sparkles, 
-  HeartPulse, 
-  Zap, 
-  Eye, 
-  UserCheck, 
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  Car,
+  Tv,
+  Radio,
+  Layers,
+  ShieldCheck,
+  ShieldAlert,
+  Navigation,
+  MapPin,
+  Volume2,
+  VolumeX,
+  Bot,
+  CreditCard,
+  AlertTriangle,
+  CheckCircle2,
+  Sparkles,
+  HeartPulse,
+  Zap,
+  UserCheck,
   Smartphone,
-  ExternalLink,
-  ChevronRight,
-  Info,
   BadgeCheck,
   RadioTower,
-  FileText
+  FileText,
+  Phone,
+  Accessibility,
+  Mic
 } from 'lucide-react';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { TearsChannelModal } from './components/TearsChannelModal';
@@ -42,6 +41,10 @@ import { TearsChannelView } from './components/TearsChannelView';
 import { TeaRadioView } from './components/TeaRadioView';
 import { MyChannelStudioView } from './components/MyChannelStudioView';
 import { CommercialContractModal } from './components/CommercialContractModal';
+import { SOSEmergencyAlert } from './components/SOSEmergencyAlert';
+import { SafetyScorecard } from './components/SafetyScorecard';
+import { TripProgressStepper } from './components/TripProgressStepper';
+import { SmartEcosystemModal } from './components/SmartEcosystemModal';
 
 interface RideBooking {
   pickup: string;
@@ -60,7 +63,7 @@ interface RideBooking {
 }
 
 export default function App() {
-  // Top-Level PWA Destination View Switcher
+  // Primary standalone app is STEARSafe Mobility; TEARS TV, TEA Radio & My Channel are accessible options
   const [pwaMode, setPwaMode] = useState<'mobility' | 'tears_tv' | 'tea_radio' | 'my_channel'>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -72,10 +75,12 @@ export default function App() {
     return 'mobility';
   });
 
-  // Navigation & Role Modes within Mobility
+  // Navigation, Accessibility & Smart TV Mode
   const [isDriverMode, setIsDriverMode] = useState<boolean>(false);
   const [activeVoiceAssistance, setActiveVoiceAssistance] = useState<boolean>(true);
-  
+  const [smartTvMode, setSmartTvMode] = useState<boolean>(false);
+  const [sosTriggerCount, setSosTriggerCount] = useState<number>(0);
+
   // Modals state
   const [showTearsTvModal, setShowTearsTvModal] = useState<boolean>(false);
   const [showTeaRadioModal, setShowTeaRadioModal] = useState<boolean>(false);
@@ -85,22 +90,23 @@ export default function App() {
   const [showPlatformModal, setShowPlatformModal] = useState<boolean>(false);
   const [showRegistrationModal, setShowRegistrationModal] = useState<boolean>(false);
   const [showContractModal, setShowContractModal] = useState<boolean>(false);
+  const [showSmartEcoModal, setShowSmartEcoModal] = useState<boolean>(false);
 
-  // User Identity & Registration State
+  // User Identity & Registration State (updated phone 313-510-3610)
   const [userProfile, setUserProfile] = useState<UserProfile | null>(() => {
     const saved = localStorage.getItem('stearsafe_user_profile');
     if (saved) {
       try {
         return JSON.parse(saved);
-      } catch (e) {
-        // fallback
+      } catch {
+        // fallback below
       }
     }
     return {
       isRegistered: true,
       fullName: 'Jeanell Detroit',
       email: 'jeanelldetroit37@gmail.com',
-      phone: '(313) 555-0188',
+      phone: '(313) 510-3610',
       dob: '1992-06-15',
       age: 34,
       isAdult: true,
@@ -109,7 +115,7 @@ export default function App() {
       govtIdNumber: 'M-482-990-128',
       faceVerified: true,
       govtIdVerified: true,
-      verifiedAt: new Date().toISOString()
+      verifiedAt: new Date().toISOString(),
     };
   });
 
@@ -127,12 +133,57 @@ export default function App() {
     driverName: 'Jeanell (STEARSafe Elite Pilot)',
     driverRating: 5.0,
     vehicleModel: '2024 Chevrolet Bolt EV (Plate: STR-SAFE)',
-    eta: '4 mins'
+    eta: '4 mins',
   });
 
   const [notification, setNotification] = useState<string | null>(null);
 
-  // MediaSession API integration for car Bluetooth, lockscreen & PWA background media
+  // Toggle html.smart-tv-mode for Large-Text & TV D-Pad Focus Rings
+  useEffect(() => {
+    if (smartTvMode) {
+      document.documentElement.classList.add('smart-tv-mode');
+    } else {
+      document.documentElement.classList.remove('smart-tv-mode');
+    }
+  }, [smartTvMode]);
+
+  // Smart TV D-Pad / Remote Arrow Key Spatial Navigation
+  useEffect(() => {
+    const handleRemoteKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
+
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        const focusables = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusables.length === 0) return;
+        const idx = focusables.indexOf(document.activeElement as HTMLElement);
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          const next = focusables[(idx + 1) % focusables.length];
+          next?.focus();
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          const prev = focusables[(idx - 1 + focusables.length) % focusables.length];
+          prev?.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleRemoteKeyDown);
+    return () => window.removeEventListener('keydown', handleRemoteKeyDown);
+  }, []);
+
+  // MediaSession API integration for car Bluetooth, lockscreen & Smart TV playback
   useEffect(() => {
     if ('mediaSession' in navigator) {
       if (pwaMode === 'tea_radio') {
@@ -142,8 +193,8 @@ export default function App() {
           album: 'T.E.A.R.S. Network Detroit',
           artwork: [
             { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-            { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' }
-          ]
+            { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          ],
         });
       } else if (pwaMode === 'tears_tv') {
         navigator.mediaSession.metadata = new MediaMetadata({
@@ -152,8 +203,8 @@ export default function App() {
           album: 'T.E.A.R.S. Broadcast Network',
           artwork: [
             { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-            { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' }
-          ]
+            { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          ],
         });
       } else if (pwaMode === 'my_channel') {
         navigator.mediaSession.metadata = new MediaMetadata({
@@ -162,339 +213,392 @@ export default function App() {
           album: 'T.E.A.R.S. Network Detroit',
           artwork: [
             { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-            { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' }
-          ]
+            { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          ],
         });
       }
     }
   }, [pwaMode]);
 
-  // Friendly 1.0x Voice Narrator
-  const speakText = (text: string) => {
-    if (!activeVoiceAssistance || !('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
-      utterance.lang = 'en-US';
-      window.speechSynthesis.speak(utterance);
-    } catch (e) {
-      console.warn('Speech synthesis not available:', e);
-    }
-  };
+  // Friendly 1.0x Voice Narrator (strictly rate = 1.0)
+  const speakText = useCallback(
+    (text: string) => {
+      if (!activeVoiceAssistance || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 1.0;
+        utterance.pitch = 1.0;
+        utterance.lang = 'en-US';
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        // ignore speech synthesis errors
+      }
+    },
+    [activeVoiceAssistance]
+  );
 
-  const showToast = (msg: string, voice = true) => {
-    setNotification(msg);
-    if (voice) speakText(msg);
-    setTimeout(() => setNotification(null), 5000);
-  };
-
-  // Initial welcome greeting
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      speakText("Welcome to the T.E.A.R.S. Channel, TEA Radio, and STEARSafe Progressive Web App.");
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, []);
+  const showToast = useCallback(
+    (msg: string, voice = true) => {
+      setNotification(msg);
+      if (voice) speakText(msg);
+      setTimeout(() => setNotification(null), 5000);
+    },
+    [speakText]
+  );
 
   // Handle ride request action
-  const handleRequestRide = () => {
+  const handleRequestRide = useCallback(() => {
     if (!userProfile?.isRegistered || !userProfile?.faceVerified || !userProfile?.govtIdVerified) {
       setShowRegistrationModal(true);
-      showToast("Identity verification required: Passengers must register with Government ID and 3D FaceMatch.", true);
+      showToast('Identity verification required: Passengers must register with Government ID and 3D FaceMatch.', true);
       return;
     }
 
-    if (rideState.paymentMethod === 'corporate_account' && rideState.corporatePurpose === 'personal' && !rideState.isCorporateAuthorized) {
+    if (
+      rideState.paymentMethod === 'corporate_account' &&
+      rideState.corporatePurpose === 'personal' &&
+      !rideState.isCorporateAuthorized
+    ) {
       setShowCorpAuthModal(true);
-      showToast("Prior authorization is required for personal rides on corporate accounts.", true);
+      showToast('Prior authorization is required for personal rides on corporate accounts.', true);
       return;
     }
 
-    setRideState(prev => ({ ...prev, status: 'matching' }));
-    showToast("Connecting to nearest certified STEARSafe driver...", true);
+    setRideState((prev) => ({ ...prev, status: 'matching' }));
+    showToast('Connecting to nearest certified STEARSafe driver...', true);
 
     setTimeout(() => {
-      setRideState(prev => ({ ...prev, status: 'in_transit' }));
-      showToast(`Driver ${rideState.driverName} is on the way in a ${rideState.vehicleModel}. ETA is ${rideState.eta}.`, true);
-    }, 3000);
-  };
+      setRideState((prev) => ({ ...prev, status: 'in_transit' }));
+      showToast(
+        `Driver ${rideState.driverName} is on the way in a ${rideState.vehicleModel}. ETA is ${rideState.eta}.`,
+        true
+      );
+    }, 2500);
+  }, [userProfile, rideState, showToast]);
 
   const handleCancelRide = () => {
-    setRideState(prev => ({ ...prev, status: 'idle' }));
-    showToast("Ride cancelled safely.", true);
+    setRideState((prev) => ({ ...prev, status: 'idle' }));
+    showToast('Ride cancelled safely.', true);
+  };
+
+  const handleCompleteTrip = () => {
+    setRideState((prev) => ({ ...prev, status: 'completed' }));
+    showToast('You have arrived safely at your destination. Thank you for riding with STEARSafe.', true);
+    setTimeout(() => {
+      setRideState((prev) => ({ ...prev, status: 'idle' }));
+    }, 3500);
+  };
+
+  // Handle Alexa / Smart TV Voice Remote commands
+  const handleVoiceCommand = (rawCommand: string) => {
+    const cmd = rawCommand.toLowerCase();
+    if (cmd.includes('sos') || cmd.includes('help') || cmd.includes('emergency')) {
+      setPwaMode('mobility');
+      setSosTriggerCount((c) => c + 1);
+      return;
+    }
+    if (cmd.includes('radio') || cmd.includes('music') || cmd.includes('98.7')) {
+      setPwaMode('tea_radio');
+      showToast('Voice command executed: Tuned to TEA Radio Detroit.', true);
+      return;
+    }
+    if (cmd.includes('tv') || cmd.includes('tears') || cmd.includes('channel')) {
+      setPwaMode('tears_tv');
+      showToast('Voice command executed: Opened T.E.A.R.S. Channel 24/7 Live TV.', true);
+      return;
+    }
+    if (cmd.includes('book') || cmd.includes('ride') || cmd.includes('driver')) {
+      setPwaMode('mobility');
+      setIsDriverMode(false);
+      handleRequestRide();
+      return;
+    }
+    showToast(`Voice command received: "${rawCommand}"`, true);
   };
 
   // Handle My Apps selection
   const handleSelectApp = (appId: string) => {
     if (appId === 'APP-02') {
       setPwaMode('tears_tv');
-      speakText("Switching to T.E.A.R.S. Channel 24/7 Live Television.");
+      speakText('Switching to T.E.A.R.S. Channel 24/7 Live Television.');
     } else if (appId === 'APP-03') {
       setPwaMode('tea_radio');
-      speakText("Switching to TEA Radio Network.");
+      speakText('Switching to TEA Radio Network.');
     } else if (appId === 'APP-10') {
       setShowProjectionsModal(true);
     } else {
-      const app = ALL_APPS.find(a => a.id === appId);
+      const app = ALL_APPS.find((a) => a.id === appId);
       showToast(`Opening ${app?.name || appId} in standalone mode.`, true);
     }
   };
 
   return (
     <div className="min-h-screen bg-[#050811] text-white flex flex-col font-sans selection:bg-cyan-500 selection:text-black">
-      
-      {/* 1. TOP BRAND NAVIGATION & PWA CORE MODES HEADER */}
+      {/* 1. CLEAN, ALL-AGES TOP NAVIGATION HEADER (3-Zone Structure) */}
       <header className="sticky top-0 z-40 bg-[#070b16]/95 backdrop-blur-md border-b border-white/10 px-4 sm:px-6 py-3">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
-          
-          {/* Logo & Identity */}
-          <div className="flex items-center gap-3">
-            <div className="relative">
-              <img 
-                src="/assets/aistudio/512_512_tears_logo_dd2c59df.png" 
-                alt="TEARS" 
-                className="w-10 h-10 object-contain drop-shadow-[0_0_12px_rgba(245,158,11,0.5)] cursor-pointer"
-                onClick={() => setPwaMode('tears_tv')}
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/tears-logo-512.png';
-                }}
-              />
-              <span className="absolute -bottom-1 -right-1 w-3 h-3 bg-red-500 border-2 border-[#070b16] rounded-full animate-ping" />
-              <span className="absolute -bottom-1 -right-1 w-3 h-3 bg-red-500 border-2 border-[#070b16] rounded-full" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-black tracking-wider text-white">T.E.A.R.S. & STEARSafe</span>
-                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 text-[10px] font-mono font-bold">
-                  PWA 2026
-                </span>
-              </div>
-              <p className="text-[10px] text-neutral-400 hidden sm:block">
-                24/7 Live OTT Television • TEA Radio Broadcast • Hands-Free Mobility
-              </p>
-            </div>
-          </div>
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+          {/* Zone 1: STEARSafe Individual Brand Identity */}
+          <button
+            onClick={() => {
+              setPwaMode('mobility');
+              speakText('Home: STEARSafe Mobility Portal.');
+            }}
+            className="flex items-center gap-3 text-left shrink-0 cursor-pointer rounded-xl py-1 pr-2"
+            aria-label="STEARSafe Home"
+          >
+            <img
+              src="/assets/aistudio/512_512_tears_logo_dd2c59df.png"
+              alt="STEARSafe Seal"
+              referrerPolicy="no-referrer"
+              className="w-10 h-10 object-contain shrink-0"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = '/tears-logo-512.png';
+              }}
+            />
+            <span className="text-lg font-bold tracking-tight text-white whitespace-nowrap">
+              STEARSafe
+            </span>
+          </button>
 
-          {/* PRIMARY PWA MODE SELECTOR: TV | RADIO | MOBILITY */}
-          <div className="flex items-center gap-1.5 bg-neutral-900/90 p-1 rounded-2xl border border-white/10">
+          {/* Zone 2: Clean Single-Line Navigation Links */}
+          <nav aria-label="Main Navigation" className="hidden md:flex items-center gap-6 text-sm font-medium">
+            <button
+              onClick={() => {
+                setPwaMode('mobility');
+                speakText('STEARSafe Rider and Driver Portal.');
+              }}
+              className={`min-h-[44px] px-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
+                pwaMode === 'mobility'
+                  ? 'border-cyan-400 text-white font-semibold'
+                  : 'border-transparent text-neutral-400 hover:text-white'
+              }`}
+            >
+              Rides & Safety
+            </button>
+
             <button
               onClick={() => {
                 setPwaMode('tears_tv');
-                speakText("Tuned to T.E.A.R.S. Channel 24/7 Live Television Stream.");
+                speakText('Opened T.E.A.R.S. Channel Television.');
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`min-h-[44px] px-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
                 pwaMode === 'tears_tv'
-                  ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-neutral-950 font-black shadow-md shadow-amber-500/20'
-                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800'
+                  ? 'border-amber-400 text-amber-300 font-semibold'
+                  : 'border-transparent text-neutral-400 hover:text-white'
               }`}
-              title="Watch T.E.A.R.S. Channel 24/7 Live OTT Television"
             >
-              <Tv className="w-3.5 h-3.5" />
-              <span>T.E.A.R.S. TV</span>
+              T.E.A.R.S. TV
             </button>
 
             <button
               onClick={() => {
                 setPwaMode('tea_radio');
-                speakText("Tuned to TEA Radio Digital Broadcast Network.");
+                speakText('Opened TEA Radio Detroit.');
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`min-h-[44px] px-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
                 pwaMode === 'tea_radio'
-                  ? 'bg-gradient-to-r from-orange-500 to-red-600 text-white font-black shadow-md shadow-orange-500/20'
-                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800'
+                  ? 'border-orange-400 text-orange-300 font-semibold'
+                  : 'border-transparent text-neutral-400 hover:text-white'
               }`}
-              title="Listen to TEA Radio Digital Broadcast Network"
             >
-              <Radio className="w-3.5 h-3.5" />
-              <span>TEA Radio</span>
+              TEA Radio
             </button>
 
             <button
               onClick={() => {
                 setPwaMode('my_channel');
-                speakText("Opened My Channel Broadcaster Studio and Control Room.");
+                speakText('Opened My Channel Broadcaster Studio.');
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`min-h-[44px] px-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
                 pwaMode === 'my_channel'
-                  ? 'bg-gradient-to-r from-red-600 via-amber-600 to-yellow-500 text-white font-black shadow-md shadow-red-600/30'
-                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800'
+                  ? 'border-red-400 text-red-300 font-semibold'
+                  : 'border-transparent text-neutral-400 hover:text-white'
               }`}
-              title="My Channel Broadcaster Studio & Control Room (Jeanell Detroit)"
             >
-              <RadioTower className="w-3.5 h-3.5 text-amber-400" />
-              <span>My Channel</span>
+              My Channel
             </button>
 
+            <button
+              onClick={() => setShowSmartEcoModal(true)}
+              className="min-h-[44px] px-1 border-b-2 border-transparent text-neutral-400 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              TV & Alexa
+            </button>
+          </nav>
+
+          {/* Zone 3: Primary Action — Floating SOS EMERGENCY Button + Install */}
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               onClick={() => {
-                setPwaMode('mobility');
-                speakText("Switched to STEARSafe Mobility & Safety Portal.");
+                setSosTriggerCount((c) => c + 1);
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                pwaMode === 'mobility'
-                  ? 'bg-cyan-500 text-neutral-950 font-black shadow-md shadow-cyan-500/20'
-                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800'
-              }`}
-              title="Open STEARSafe Safe Mobility & Ride Booking"
+              aria-label="SOS Emergency Alert"
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-red-900/40 transition-all cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
             >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Mobility Portal</span>
+              <ShieldAlert className="w-4 h-4 shrink-0" />
+              <span>SOS EMERGENCY</span>
             </button>
+
+            <div className="hidden sm:block">
+              <PWAInstallButton />
+            </div>
           </div>
-
-          {/* Quick Controls: My Apps, PWA Install, Store Hub, Voice */}
-          <div className="flex items-center gap-2">
-            
-            {/* My Apps Suite Button */}
-            <button
-              onClick={() => setShowAppSuiteModal(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-              title="Open My Apps Suite (15 Specialized Portals)"
-            >
-              <Layers className="w-3.5 h-3.5 text-cyan-400" />
-              <span className="hidden xl:inline">My Apps</span>
-            </button>
-
-            {/* B2B Contracts & SLA Generator Button */}
-            <button
-              onClick={() => setShowContractModal(true)}
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold text-xs transition-colors cursor-pointer"
-              title="Open Commercial Delivery Contracts (Food, Medical, GameStop, Home Depot)"
-            >
-              <FileText className="w-3.5 h-3.5 text-amber-400" />
-              <span>Contracts SLA</span>
-            </button>
-
-            {/* PWA Links & Developer Hub Button */}
-            <button
-              onClick={() => setShowPlatformModal(true)}
-              className="hidden lg:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-neutral-900 border border-white/10 hover:border-cyan-500/50 text-xs font-mono text-cyan-300 transition-colors cursor-pointer"
-              title="Open 1-Click Store Packaging & PWABuilder Links"
-            >
-              <Smartphone className="w-3.5 h-3.5 text-cyan-400" />
-              <span>PWA Links</span>
-            </button>
-
-            {/* Voice Narrator Speed Toggle */}
-            <button
-              onClick={() => {
-                setActiveVoiceAssistance(!activeVoiceAssistance);
-                showToast(activeVoiceAssistance ? "Voice Narrator Muted." : "Friendly 1.0x Voice Narrator Active.", !activeVoiceAssistance);
-              }}
-              className="p-2 rounded-xl bg-neutral-900 border border-white/10 hover:border-white/20 text-neutral-400 hover:text-white transition-colors cursor-pointer"
-              title={activeVoiceAssistance ? "Voice Narrator: 1.0x Normal Speed Active" : "Voice Narrator Muted"}
-            >
-              {activeVoiceAssistance ? <Volume2 className="w-4 h-4 text-cyan-400" /> : <VolumeX className="w-4 h-4 text-neutral-500" />}
-            </button>
-
-            {/* In-App PWA Install Prompt Button */}
-            <PWAInstallButton />
-          </div>
-
         </div>
       </header>
 
+      {/* Mobile Quick Navigation Strip (Easy Large Targets for All Ages) */}
+      <div className="md:hidden bg-[#090e1c] border-b border-white/10 px-3 py-2 flex items-center gap-2 overflow-x-auto">
+        {[
+          { id: 'mobility' as const, label: 'STEARSafe Rides', icon: Car },
+          { id: 'tears_tv' as const, label: 'T.E.A.R.S. TV', icon: Tv },
+          { id: 'tea_radio' as const, label: 'TEA Radio', icon: Radio },
+          { id: 'my_channel' as const, label: 'My Channel', icon: RadioTower },
+        ].map((item) => {
+          const Icon = item.icon;
+          const active = pwaMode === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setPwaMode(item.id)}
+              className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                active
+                  ? 'bg-cyan-500 text-neutral-950'
+                  : 'bg-neutral-900 text-neutral-300 border border-white/10'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* 2. TOAST NOTIFICATION BANNER */}
       {notification && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-[#090e1d] border border-cyan-500/50 text-white px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-4">
+        <div
+          role="status"
+          className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-[#0b1326] border border-cyan-500/50 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 max-w-md"
+        >
           <Sparkles className="w-4 h-4 text-cyan-400 shrink-0" />
-          <span className="text-xs font-semibold">{notification}</span>
+          <span className="text-sm font-medium">{notification}</span>
         </div>
       )}
 
-      {/* 3. MAIN PWA VIEW CONTAINER */}
+      {/* 3. MAIN VIEW CONTAINER */}
       <main className="flex-1 max-w-7xl mx-auto w-full p-4 sm:p-6 space-y-6">
-        
-        {/* VIEW 1: T.E.A.R.S. CHANNEL 24/7 LIVE OTT TELEVISION */}
-        {pwaMode === 'tears_tv' && (
-          <TearsChannelView
-            onSwitchToRadio={() => setPwaMode('tea_radio')}
-            onOpenStudio={() => setPwaMode('my_channel')}
-            speakText={speakText}
-          />
-        )}
-
-        {/* VIEW 2: TEA RADIO DIGITAL BROADCAST NETWORK */}
-        {pwaMode === 'tea_radio' && (
-          <TeaRadioView
-            onSwitchToTv={() => setPwaMode('tears_tv')}
-            onOpenStudio={() => setPwaMode('my_channel')}
-            speakText={speakText}
-          />
-        )}
-
-        {/* VIEW 3: MY CHANNEL BROADCASTER STUDIO & CONTROL ROOM */}
-        {pwaMode === 'my_channel' && (
-          <MyChannelStudioView
-            onSwitchToTv={() => setPwaMode('tears_tv')}
-            onSwitchToRadio={() => setPwaMode('tea_radio')}
-            speakText={speakText}
-            userEmail={userProfile?.email || 'jeanelldetroit37@gmail.com'}
-          />
-        )}
-
-        {/* VIEW 3: STEARSAFE MOBILITY & SAFETY PORTAL */}
+        {/* VIEW 1: STEARSAFE INDIVIDUAL APP (DEFAULT) */}
         {pwaMode === 'mobility' && (
           <div className="space-y-6">
-            
+            {/* Clean Workspace Utility & Accessibility Bar (Easy for All Ages) */}
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-[#0b1120] border border-white/10 rounded-2xl">
+              {/* Rider vs Driver Segmented Toggle */}
+              <div className="flex items-center gap-1.5 bg-neutral-950 p-1 rounded-xl border border-white/10 w-full sm:w-auto">
+                <button
+                  onClick={() => {
+                    setIsDriverMode(false);
+                    speakText('Switched to Rider Portal.');
+                  }}
+                  className={`flex-1 sm:flex-initial min-h-[44px] px-5 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap ${
+                    !isDriverMode
+                      ? 'bg-cyan-500 text-neutral-950'
+                      : 'text-neutral-300 hover:text-white hover:bg-neutral-800/60'
+                  }`}
+                >
+                  <Car className="w-4 h-4" />
+                  <span>Rider Portal</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setIsDriverMode(true);
+                    speakText('Switched to Driver Portal.');
+                  }}
+                  className={`flex-1 sm:flex-initial min-h-[44px] px-5 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap ${
+                    isDriverMode
+                      ? 'bg-emerald-500 text-neutral-950'
+                      : 'text-neutral-300 hover:text-white hover:bg-neutral-800/60'
+                  }`}
+                >
+                  <Navigation className="w-4 h-4" />
+                  <span>Driver Portal</span>
+                </button>
+              </div>
+
+              {/* All-Ages Accessibility, Voice, Smart TV, ID & Tools */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => {
+                    setSmartTvMode((v) => !v);
+                    speakText(
+                      smartTvMode
+                        ? 'Standard display size restored.'
+                        : 'Large text and Smart TV remote navigation enabled.'
+                    );
+                  }}
+                  className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                    smartTvMode
+                      ? 'bg-amber-400 text-neutral-950 border-amber-300'
+                      : 'bg-neutral-950 border-white/10 text-neutral-200 hover:border-cyan-400/50'
+                  }`}
+                  title="Toggle Large Text & Smart TV Remote Focus Mode"
+                >
+                  <Accessibility className="w-4 h-4" />
+                  <span>{smartTvMode ? 'Large Text / TV: On' : 'Large Text / TV'}</span>
+                </button>
+
+                <button
+                  onClick={() => setShowSmartEcoModal(true)}
+                  className="min-h-[44px] px-3.5 py-2 rounded-xl bg-neutral-950 border border-white/10 hover:border-cyan-400/50 text-xs font-semibold text-neutral-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Mic className="w-4 h-4 text-cyan-400" />
+                  <span>Alexa · Ring · ADP</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setActiveVoiceAssistance(!activeVoiceAssistance);
+                    showToast(
+                      activeVoiceAssistance
+                        ? 'Voice Reader Muted.'
+                        : 'Voice Reader Active at normal speed.',
+                      !activeVoiceAssistance
+                    );
+                  }}
+                  className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-neutral-950 border border-white/10 hover:border-white/25 text-neutral-300 hover:text-white flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer"
+                  aria-label={activeVoiceAssistance ? 'Mute voice assistance' : 'Enable voice assistance'}
+                  title={activeVoiceAssistance ? 'Voice Reader On' : 'Voice Reader Off'}
+                >
+                  {activeVoiceAssistance ? (
+                    <Volume2 className="w-4 h-4 text-cyan-400" />
+                  ) : (
+                    <VolumeX className="w-4 h-4 text-neutral-500" />
+                  )}
+                  <span className="hidden sm:inline">{activeVoiceAssistance ? 'Voice On' : 'Muted'}</span>
+                </button>
+
+                <button
+                  onClick={() => setShowRegistrationModal(true)}
+                  className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                    userProfile?.isRegistered
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20'
+                      : 'bg-red-500/20 border-red-500/40 text-red-200 hover:bg-red-500/30'
+                  }`}
+                >
+                  <UserCheck className="w-4 h-4 text-emerald-400" />
+                  <span>
+                    {userProfile?.accountType === 'teen_sponsored'
+                      ? `Teen: ${userProfile.fullName}`
+                      : userProfile?.fullName || 'Verify ID'}
+                  </span>
+                </button>
+              </div>
+            </div>
+
             {/* Billboard Showcase */}
             <BillboardShowcase
               onOpenRegister={() => setShowRegistrationModal(true)}
               speakText={speakText}
             />
-
-            {/* Rider vs Driver Mode Switcher */}
-            <div className="flex flex-col sm:flex-row items-center justify-between p-2.5 bg-neutral-900/90 border border-white/10 rounded-2xl gap-3 shadow-md">
-              <div className="flex items-center gap-1.5 w-full sm:w-auto">
-                <button
-                  onClick={() => {
-                    setIsDriverMode(false);
-                    speakText("Switched to Rider Booking Hub.");
-                  }}
-                  className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                    !isDriverMode 
-                      ? 'bg-cyan-500 text-neutral-950 shadow-md shadow-cyan-500/20' 
-                      : 'text-neutral-400 hover:text-white hover:bg-neutral-800/50'
-                  }`}
-                >
-                  <Car className="w-4 h-4" />
-                  <span>RIDER PORTAL</span>
-                </button>
-                <button
-                  onClick={() => {
-                    setIsDriverMode(true);
-                    speakText("Switched to Driver Shift Cockpit.");
-                  }}
-                  className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                    isDriverMode 
-                      ? 'bg-emerald-500 text-neutral-950 shadow-md shadow-emerald-500/20' 
-                      : 'text-neutral-400 hover:text-white hover:bg-neutral-800/50'
-                  }`}
-                >
-                  <Navigation className="w-4 h-4" />
-                  <span>DRIVER PORTAL</span>
-                </button>
-              </div>
-
-              {/* ID Verification Status Badge */}
-              <button
-                onClick={() => setShowRegistrationModal(true)}
-                className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                  userProfile?.isRegistered
-                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20'
-                    : 'bg-red-500/20 border-red-500/40 text-red-300 animate-pulse hover:bg-red-500/30'
-                }`}
-              >
-                <UserCheck className="w-4 h-4 text-emerald-400" />
-                <span>
-                  {userProfile?.accountType === 'teen_sponsored'
-                    ? `Teen: ${userProfile.fullName} (${userProfile.age})`
-                    : `Verified: ${userProfile?.fullName || 'Register ID'}`}
-                </span>
-              </button>
-            </div>
 
             {/* Driver Cockpit or Rider Booking Hub */}
             {isDriverMode ? (
@@ -505,371 +609,541 @@ export default function App() {
                 speakText={speakText}
               />
             ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                
-                {/* Left Column: Interactive Map & Live Pilot HUD (7 cols) */}
-                <section className="lg:col-span-7 flex flex-col gap-4">
-                  <div className="relative w-full aspect-video sm:aspect-[16/10] bg-neutral-950 border border-white/10 rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between p-5">
-                    <div className="absolute inset-0 opacity-15 pointer-events-none" style={{
-                      backgroundImage: 'radial-gradient(circle at 1px 1px, #06b6d4 1px, transparent 0)',
-                      backgroundSize: '24px 24px'
-                    }} />
+              <div className="space-y-6">
+                {/* Visual Trip Progress Stepper during Active In-Transit Rides */}
+                {rideState.status === 'in_transit' && (
+                  <TripProgressStepper
+                    pickup={rideState.pickup}
+                    destination={rideState.destination}
+                    eta={rideState.eta}
+                    driverName={rideState.driverName}
+                    onCompleteTrip={handleCompleteTrip}
+                  />
+                )}
 
-                    <div className="relative z-10 flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/10">
-                        <Navigation className="w-3.5 h-3.5 text-cyan-400 animate-spin" style={{ animationDuration: '8s' }} />
-                        <span className="font-mono text-neutral-300">GPS Live • Woodward Corridor</span>
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  {/* Left Column: Live Ride Map HUD + Safety Scorecard (FICO Drive Score) */}
+                  <section className="lg:col-span-7 flex flex-col gap-6">
+                    <div className="relative w-full min-h-[340px] bg-neutral-950 border border-white/10 rounded-3xl overflow-hidden flex flex-col justify-between p-5">
+                      <div
+                        className="absolute inset-0 opacity-15 pointer-events-none"
+                        style={{
+                          backgroundImage: 'radial-gradient(circle at 1px 1px, #06b6d4 1px, transparent 0)',
+                          backgroundSize: '24px 24px',
+                        }}
+                      />
+
+                      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-300">
+                        <span className="font-medium">GPS Live · Detroit Woodward Corridor</span>
+                        <span className="font-mono text-emerald-400">Anti-Drunk · Anti-Sleepy Certified</span>
                       </div>
-                      <div className="flex items-center gap-2 bg-emerald-950/80 backdrop-blur-md px-3 py-1.5 rounded-xl border border-emerald-500/30 text-emerald-400 font-bold font-mono">
-                        <span>5G V2X Connected</span>
+
+                      <div className="relative z-10 flex flex-col items-center justify-center my-6">
+                        <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-cyan-600 to-blue-600 border border-cyan-300/60 flex items-center justify-center text-white shadow-xl">
+                          {rideState.vehicleType === 'autonomous' ? (
+                            <Bot className="w-8 h-8" />
+                          ) : (
+                            <Car className="w-8 h-8" />
+                          )}
+                        </div>
+                        <div className="mt-3 text-center">
+                          <div className="text-base font-bold text-white">{rideState.vehicleModel}</div>
+                          <div className="text-xs text-neutral-400 mt-0.5">
+                            Pilot: {rideState.driverName} · {rideState.driverRating.toFixed(1)} Rating
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="relative z-10 bg-neutral-900/90 border border-white/10 rounded-2xl p-4 flex items-center justify-between gap-4">
+                        <div>
+                          <div className="text-xs text-neutral-400">Trip Status</div>
+                          <div className="text-sm font-bold text-cyan-300 mt-0.5">
+                            {rideState.status === 'idle' && 'Ready for Safe Dispatch'}
+                            {rideState.status === 'matching' && 'Matching with verified driver...'}
+                            {rideState.status === 'in_transit' && 'In Transit — SOS Protection Active'}
+                            {rideState.status === 'completed' && 'Arrived Safely at Destination'}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-xs text-neutral-400">Estimated Fare</div>
+                          <div className="text-lg font-bold font-mono tabular-nums text-emerald-400">
+                            {rideState.price}
+                          </div>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="relative z-10 flex flex-col items-center justify-center my-auto">
-                      <div className="relative">
-                        <div className="w-16 h-16 rounded-full bg-cyan-500/20 border-2 border-cyan-400 animate-ping absolute inset-0" />
-                        <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-cyan-600 to-blue-600 border border-cyan-300 flex items-center justify-center text-white shadow-2xl relative">
-                          {rideState.vehicleType === 'autonomous' ? <Bot className="w-8 h-8" /> : <Car className="w-8 h-8" />}
-                        </div>
-                      </div>
-                      <div className="mt-3 text-center">
-                        <div className="text-sm font-black text-white">{rideState.vehicleModel}</div>
-                        <div className="text-xs text-neutral-400 font-mono">Pilot: {rideState.driverName} • {rideState.driverRating}★</div>
-                        <div className="mt-1 flex items-center justify-center gap-1.5 text-[10px] text-emerald-400 font-mono">
-                          <ShieldCheck className="w-3.5 h-3.5" />
-                          <span>Anti-Drunk & Anti-Sleepy Certified Pilot</span>
-                        </div>
-                      </div>
-                    </div>
+                    {/* Live Safety Scorecard & FICO® Drive Score (Recharts Telemetry) */}
+                    <SafetyScorecard
+                      rideStatus={rideState.status}
+                      driverName={rideState.driverName}
+                    />
+                  </section>
 
-                    <div className="relative z-10 bg-neutral-900/90 backdrop-blur-md border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+                  {/* Right Column: Clear, All-Ages Ride Booking Card */}
+                  <section className="lg:col-span-5 flex flex-col gap-5">
+                    <div className="p-5 sm:p-6 bg-[#0b1120] border border-white/10 rounded-3xl space-y-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                          <Car className="w-5 h-5 text-cyan-400" />
+                          <span>Book Your Safe Ride</span>
+                        </h2>
+                        {userProfile?.isRegistered && (
+                          <span className="text-xs text-emerald-400 font-medium flex items-center gap-1">
+                            <BadgeCheck className="w-4 h-4" />
+                            <span>ID Verified</span>
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Large Accessible Pickup & Destination Inputs */}
+                      <div className="space-y-3">
+                        <div>
+                          <label htmlFor="pickup-input" className="text-xs font-semibold text-neutral-300 block mb-1">
+                            Pickup Location
+                          </label>
+                          <div className="relative">
+                            <MapPin className="w-4 h-4 text-emerald-400 absolute left-3.5 top-3.5" />
+                            <input
+                              id="pickup-input"
+                              type="text"
+                              value={rideState.pickup}
+                              onChange={(e) => setRideState((prev) => ({ ...prev, pickup: e.target.value }))}
+                              placeholder="Enter pickup address"
+                              className="w-full min-h-[46px] pl-10 pr-3 py-2.5 bg-neutral-950 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-cyan-400"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label htmlFor="dest-input" className="text-xs font-semibold text-neutral-300 block mb-1">
+                            Destination
+                          </label>
+                          <div className="relative">
+                            <Navigation className="w-4 h-4 text-cyan-400 absolute left-3.5 top-3.5" />
+                            <input
+                              id="dest-input"
+                              type="text"
+                              value={rideState.destination}
+                              onChange={(e) => setRideState((prev) => ({ ...prev, destination: e.target.value }))}
+                              placeholder="Where are you going?"
+                              className="w-full min-h-[46px] pl-10 pr-3 py-2.5 bg-neutral-950 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-cyan-400"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Fleet Service Selection */}
                       <div>
-                        <div className="text-[10px] text-neutral-400 uppercase font-mono tracking-wider">Active Trip Status</div>
-                        <div className="text-xs font-bold text-cyan-300 mt-0.5">
-                          {rideState.status === 'idle' && 'Ready for Safe Dispatch'}
-                          {rideState.status === 'matching' && 'Matching with verified driver...'}
-                          {rideState.status === 'in_transit' && 'En Route to Destination'}
+                        <span className="text-xs font-semibold text-neutral-300 block mb-2">
+                          Choose Vehicle Type
+                        </span>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          {[
+                            { id: 'standard' as const, name: 'Standard Ride', price: '$24.50', icon: Car },
+                            { id: 'ev' as const, name: 'Bolt EV Eco', price: '$26.00', icon: Zap },
+                            { id: 'wheelchair_nemt' as const, name: 'Wheelchair NEMT', price: '$28.00', icon: HeartPulse },
+                            { id: 'delivery' as const, name: 'Courier Delivery', price: '$18.00', icon: Sparkles },
+                          ].map((srv) => {
+                            const Icon = srv.icon;
+                            const isSel = rideState.serviceType === srv.id;
+                            return (
+                              <button
+                                key={srv.id}
+                                onClick={() =>
+                                  setRideState((prev) => ({ ...prev, serviceType: srv.id, price: srv.price }))
+                                }
+                                className={`min-h-[64px] p-3 rounded-2xl border text-left transition-colors cursor-pointer ${
+                                  isSel
+                                    ? 'bg-cyan-500/15 border-cyan-400 text-white'
+                                    : 'bg-neutral-950 border-white/10 text-neutral-300 hover:border-white/25'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between">
+                                  <Icon className={`w-4 h-4 ${isSel ? 'text-cyan-400' : 'text-neutral-400'}`} />
+                                  <span className="text-xs font-bold font-mono tabular-nums text-emerald-400">
+                                    {srv.price}
+                                  </span>
+                                </div>
+                                <div className="text-sm font-semibold mt-1.5">{srv.name}</div>
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
-                      <div className="text-right">
-                        <div className="text-[10px] text-neutral-400 uppercase font-mono tracking-wider">Estimated Fare</div>
-                        <div className="text-base font-black text-emerald-400">{rideState.price}</div>
+
+                      {/* Driver Mode Switch (Human vs Autonomous) */}
+                      <div className="p-3.5 bg-neutral-950 border border-white/10 rounded-2xl flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          {rideState.vehicleType === 'autonomous' ? (
+                            <Bot className="w-5 h-5 text-cyan-400 shrink-0" />
+                          ) : (
+                            <Car className="w-5 h-5 text-amber-400 shrink-0" />
+                          )}
+                          <div>
+                            <div className="text-sm font-semibold text-white">
+                              {rideState.vehicleType === 'autonomous'
+                                ? 'Autonomous Self-Driving AV'
+                                : 'Verified Human Pilot'}
+                            </div>
+                            <div className="text-xs text-neutral-400">
+                              {rideState.vehicleType === 'autonomous'
+                                ? '15% V2X teleoperation discount'
+                                : 'Background-checked & BAC verified'}
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => {
+                            const next = rideState.vehicleType === 'autonomous' ? 'human' : 'autonomous';
+                            setRideState((prev) => ({ ...prev, vehicleType: next }));
+                            speakText(
+                              next === 'autonomous'
+                                ? 'Switched to Autonomous Vehicle.'
+                                : 'Switched to Verified Human Driver.'
+                            );
+                          }}
+                          className="min-h-[40px] px-3.5 py-2 bg-neutral-800 hover:bg-neutral-700 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                        >
+                          Switch
+                        </button>
                       </div>
+
+                      {/* Payment Method & Corporate Account Policy */}
+                      <div className="p-4 bg-neutral-950 border border-white/10 rounded-2xl space-y-3">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-white flex items-center gap-1.5">
+                            <CreditCard className="w-4 h-4 text-cyan-400" />
+                            <span>Payment Method</span>
+                          </span>
+                          <span className="text-neutral-400">
+                            {rideState.paymentMethod === 'corporate_account' ? 'Corporate Account' : 'Standard'}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2">
+                          {[
+                            { id: 'personal_card' as const, label: 'Card' },
+                            { id: 'cash_wallet' as const, label: 'Wallet ($50)' },
+                            { id: 'corporate_account' as const, label: 'Corporate' },
+                          ].map((p) => (
+                            <button
+                              key={p.id}
+                              onClick={() => setRideState((prev) => ({ ...prev, paymentMethod: p.id }))}
+                              className={`min-h-[44px] py-2 px-2 rounded-xl text-xs font-semibold border transition-colors text-center cursor-pointer ${
+                                rideState.paymentMethod === p.id
+                                  ? 'bg-cyan-500/20 border-cyan-400 text-white'
+                                  : 'bg-neutral-900 border-white/10 text-neutral-400 hover:text-white'
+                              }`}
+                            >
+                              {p.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        {rideState.paymentMethod === 'corporate_account' && (
+                          <div className="p-3 bg-neutral-900 border border-white/10 rounded-xl space-y-2.5">
+                            <div className="flex items-center justify-between text-xs text-neutral-300">
+                              <span className="font-semibold">Corporate Policy</span>
+                              <span className="font-mono text-neutral-400">#CORP-8849-DET</span>
+                            </div>
+
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => setRideState((prev) => ({ ...prev, corporatePurpose: 'business' }))}
+                                className={`flex-1 min-h-[40px] py-1.5 px-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                                  rideState.corporatePurpose === 'business'
+                                    ? 'bg-cyan-500 text-neutral-950 border-cyan-400'
+                                    : 'bg-neutral-950 text-neutral-300 border-white/10'
+                                }`}
+                              >
+                                Business Travel
+                              </button>
+                              <button
+                                onClick={() => setRideState((prev) => ({ ...prev, corporatePurpose: 'personal' }))}
+                                className={`flex-1 min-h-[40px] py-1.5 px-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                                  rideState.corporatePurpose === 'personal'
+                                    ? 'bg-amber-400 text-neutral-950 border-amber-300'
+                                    : 'bg-neutral-950 text-neutral-300 border-white/10'
+                                }`}
+                              >
+                                Personal Ride
+                              </button>
+                            </div>
+
+                            {rideState.corporatePurpose === 'personal' && (
+                              <div className="p-3 bg-black/50 border border-amber-500/40 rounded-lg space-y-2 text-xs">
+                                <div className="flex items-start gap-2 text-neutral-300">
+                                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                                  <span>
+                                    <strong className="text-amber-300">Prior Authorization Required:</strong> Manager code required for personal rides on corporate accounts.
+                                  </span>
+                                </div>
+
+                                {rideState.isCorporateAuthorized ? (
+                                  <div className="flex items-center justify-between p-2 bg-emerald-950/60 border border-emerald-500/40 rounded-lg text-emerald-300 font-semibold">
+                                    <span className="flex items-center gap-1.5">
+                                      <CheckCircle2 className="w-4 h-4" />
+                                      Authorization Verified
+                                    </span>
+                                    <button
+                                      onClick={() =>
+                                        setRideState((prev) => ({ ...prev, isCorporateAuthorized: false }))
+                                      }
+                                      className="text-xs text-neutral-300 hover:text-white underline cursor-pointer"
+                                    >
+                                      Reset
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    onClick={() => setShowCorpAuthModal(true)}
+                                    className="w-full min-h-[42px] py-2 bg-amber-400 hover:bg-amber-300 text-neutral-950 text-xs font-bold rounded-lg transition-colors cursor-pointer"
+                                  >
+                                    Verify Manager Authorization
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {rideState.status === 'idle' || rideState.status === 'completed' ? (
+                          <button
+                            onClick={handleRequestRide}
+                            className="w-full min-h-[52px] py-3.5 bg-cyan-500 hover:bg-cyan-400 text-neutral-950 font-bold text-base rounded-2xl shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                          >
+                            <Car className="w-5 h-5" />
+                            <span>Request Safe Ride · {rideState.price}</span>
+                          </button>
+                        ) : (
+                          <button
+                            onClick={handleCancelRide}
+                            className="w-full min-h-[48px] py-3 bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-200 font-bold text-sm rounded-2xl transition-colors cursor-pointer"
+                          >
+                            Cancel Active Ride
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </section>
+                </div>
+
+                {/* ADDITIONAL OPTIONS SECTION: T.E.A.R.S. TV, TEA RADIO & PARTNER TOOLS */}
+                <section aria-label="Additional Options" className="pt-2 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-white/10 pb-3">
+                    <div>
+                      <h2 className="text-lg font-bold text-white">Additional Options & Entertainment</h2>
+                      <p className="text-xs text-neutral-400">
+                        Enjoy Detroit live television, digital radio, delivery contracts, and PWA packaging tools anytime.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={() => setShowContractModal(true)}
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-xs font-semibold text-neutral-200 flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <FileText className="w-4 h-4 text-amber-400" />
+                        <span>Delivery Contracts</span>
+                      </button>
+                      <button
+                        onClick={() => setShowPlatformModal(true)}
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-xs font-semibold text-neutral-200 flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Smartphone className="w-4 h-4 text-cyan-400" />
+                        <span>PWA Package Links</span>
+                      </button>
+                      <button
+                        onClick={() => setShowAppSuiteModal(true)}
+                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-xs font-semibold text-neutral-200 flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Layers className="w-4 h-4 text-cyan-400" />
+                        <span>All 15 Apps</span>
+                      </button>
                     </div>
                   </div>
 
-                  {/* Dual Broadcast Live Cards */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="p-4 bg-gradient-to-br from-neutral-900/90 via-amber-950/20 to-neutral-900/90 border border-amber-500/30 rounded-3xl flex flex-col justify-between gap-3 shadow-lg">
-                      <div className="flex items-start gap-3">
-                        <img 
-                          src="/assets/aistudio/512_512_tears_logo_dd2c59df.png" 
-                          alt="TEARS" 
-                          className="w-11 h-11 object-contain drop-shadow shrink-0" 
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = '/tears-logo-512.png';
-                          }}
-                        />
-                        <div className="overflow-hidden">
-                          <div className="flex items-center gap-1.5 text-[10px] font-mono text-amber-400 mb-0.5">
-                            <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-                            <span className="font-bold">CH #1002 • LIVE OTT</span>
-                          </div>
-                          <div className="text-xs font-bold text-white truncate">T.E.A.R.S. Channel 24/7 TV</div>
-                          <div className="text-[11px] text-neutral-400 truncate mt-0.5">Community News & 70/30 Cinema</div>
-                        </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {/* Option 1: T.E.A.R.S. Channel TV */}
+                    <div className="p-5 bg-[#0b1120] border border-white/10 rounded-3xl flex flex-col justify-between gap-4">
+                      <div className="space-y-1.5">
+                        <div className="text-xs text-amber-400 font-semibold">Live OTT Television · Channel 1002</div>
+                        <h3 className="text-base font-bold text-white">T.E.A.R.S. Channel</h3>
+                        <p className="text-xs text-neutral-400 leading-relaxed">
+                          Watch 24/7 Detroit community news, safety broadcasts, and 70/30 indie cinema while you wait or ride.
+                        </p>
                       </div>
                       <button
                         onClick={() => {
                           setPwaMode('tears_tv');
-                          speakText("Switching to T.E.A.R.S. Channel 24/7 Live Stream.");
+                          speakText('Opening T.E.A.R.S. Channel 24/7 Live Television.');
                         }}
-                        className="w-full py-2 bg-gradient-to-r from-amber-500 to-yellow-500 hover:brightness-110 text-neutral-950 text-xs font-black rounded-xl transition-all cursor-pointer shadow-md shadow-amber-500/20 active:scale-98 flex items-center justify-center gap-1.5"
+                        className="w-full min-h-[46px] py-2.5 bg-amber-500 hover:bg-amber-400 text-neutral-950 text-sm font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2"
                       >
-                        <Tv className="w-3.5 h-3.5" />
-                        <span>Watch Live OTT TV</span>
+                        <Tv className="w-4 h-4" />
+                        <span>Open T.E.A.R.S. Channel</span>
                       </button>
                     </div>
 
-                    <div className="p-4 bg-gradient-to-br from-neutral-900/90 via-orange-950/20 to-neutral-900/90 border border-orange-500/30 rounded-3xl flex flex-col justify-between gap-3 shadow-lg">
-                      <div className="flex items-start gap-3">
-                        <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-orange-500 to-red-600 flex items-center justify-center text-white shrink-0 shadow-md shadow-orange-500/20">
-                          <Radio className="w-6 h-6 animate-pulse" />
-                        </div>
-                        <div className="overflow-hidden">
-                          <div className="flex items-center gap-1.5 text-[10px] font-mono text-orange-400 mb-0.5">
-                            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                            <span className="font-bold">98.7 FM • ON AIR</span>
-                          </div>
-                          <div className="text-xs font-bold text-white truncate">TEA Radio Network</div>
-                          <div className="text-[11px] text-neutral-400 truncate mt-0.5">Motown Soul, Jazz & Safety Radar</div>
-                        </div>
+                    {/* Option 2: TEA Radio Network */}
+                    <div className="p-5 bg-[#0b1120] border border-white/10 rounded-3xl flex flex-col justify-between gap-4">
+                      <div className="space-y-1.5">
+                        <div className="text-xs text-orange-400 font-semibold">Digital Radio · 98.7 FM & 107.1 FM</div>
+                        <h3 className="text-base font-bold text-white">TEA Radio Network</h3>
+                        <p className="text-xs text-neutral-400 leading-relaxed">
+                          Stream Motown classics, smooth jazz, Sunday gospel, and live traffic safety radar hands-free.
+                        </p>
                       </div>
                       <button
                         onClick={() => {
                           setPwaMode('tea_radio');
-                          speakText("Switching to TEA Radio Network player.");
+                          speakText('Opening TEA Radio Detroit Network.');
                         }}
-                        className="w-full py-2 bg-gradient-to-r from-orange-500 via-red-500 to-amber-500 hover:brightness-110 text-white text-xs font-black rounded-xl transition-all cursor-pointer shadow-md shadow-orange-500/20 active:scale-98 flex items-center justify-center gap-1.5"
+                        className="w-full min-h-[46px] py-2.5 bg-orange-500 hover:bg-orange-400 text-neutral-950 text-sm font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2"
                       >
-                        <Radio className="w-3.5 h-3.5" />
+                        <Radio className="w-4 h-4" />
                         <span>Listen to TEA Radio</span>
                       </button>
                     </div>
-                  </div>
-                </section>
 
-                {/* Right Column: Ride Booking & Corporate Controls (5 cols) */}
-                <section className="lg:col-span-5 flex flex-col gap-4">
-                  <div className="p-5 bg-neutral-900/70 border border-white/10 rounded-3xl space-y-4 shadow-xl">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-black text-white tracking-wide flex items-center gap-2">
-                        <Car className="w-4 h-4 text-cyan-400" />
-                        <span>Book Your Safe Ride</span>
-                      </h3>
-                      {userProfile?.isRegistered && (
-                        <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded-md flex items-center gap-1">
-                          <BadgeCheck className="w-3 h-3" />
-                          <span>{userProfile.accountType === 'teen_sponsored' ? 'Teen Verified' : 'Gov ID Verified'}</span>
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="space-y-2">
-                      <div className="relative">
-                        <MapPin className="w-4 h-4 text-emerald-400 absolute left-3 top-3" />
-                        <input
-                          type="text"
-                          value={rideState.pickup}
-                          onChange={(e) => setRideState(prev => ({ ...prev, pickup: e.target.value }))}
-                          placeholder="Pickup Location"
-                          className="w-full pl-9 pr-3 py-2 bg-neutral-950 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400 font-medium"
-                        />
-                      </div>
-                      <div className="relative">
-                        <Navigation className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
-                        <input
-                          type="text"
-                          value={rideState.destination}
-                          onChange={(e) => setRideState(prev => ({ ...prev, destination: e.target.value }))}
-                          placeholder="Destination"
-                          className="w-full pl-9 pr-3 py-2 bg-neutral-950 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400 font-medium"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-[11px] font-bold text-neutral-300 block mb-1.5">Select Fleet Service</label>
-                      <div className="grid grid-cols-2 gap-2">
-                        {[
-                          { id: 'standard' as const, name: 'Standard Ride', price: '$24.50', icon: Car },
-                          { id: 'ev' as const, name: 'Bolt EV Eco', price: '$26.00', icon: Zap },
-                          { id: 'wheelchair_nemt' as const, name: 'Wheelchair NEMT', price: '$28.00', icon: HeartPulse },
-                          { id: 'delivery' as const, name: 'Courier Box', price: '$18.00', icon: Sparkles }
-                        ].map(srv => {
-                          const Icon = srv.icon;
-                          const isSel = rideState.serviceType === srv.id;
-                          return (
-                            <button
-                              key={srv.id}
-                              onClick={() => setRideState(prev => ({ ...prev, serviceType: srv.id, price: srv.price }))}
-                              className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                                isSel
-                                  ? 'bg-cyan-500/20 border-cyan-400 text-white shadow-sm'
-                                  : 'bg-neutral-950 border-white/5 text-neutral-400 hover:text-white'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between">
-                                <Icon className={`w-4 h-4 ${isSel ? 'text-cyan-400' : 'text-neutral-500'}`} />
-                                <span className="text-xs font-black text-emerald-400">{srv.price}</span>
-                              </div>
-                              <div className="text-xs font-bold mt-1">{srv.name}</div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="p-3 bg-neutral-950 border border-white/10 rounded-2xl flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        {rideState.vehicleType === 'autonomous' ? (
-                          <Bot className="w-5 h-5 text-cyan-400 animate-pulse" />
-                        ) : (
-                          <Car className="w-5 h-5 text-amber-400" />
-                        )}
-                        <div>
-                          <div className="text-xs font-bold text-white">
-                            {rideState.vehicleType === 'autonomous' ? '🤖 Autonomous Self-Driving AV' : '🧑‍✈️ Verified Human Driver'}
-                          </div>
-                          <div className="text-[10px] text-neutral-400">
-                            {rideState.vehicleType === 'autonomous' ? '15% V2X Teleoperation discount' : 'STEARSafe background-checked pilot'}
-                          </div>
-                        </div>
+                    {/* Option 3: My Channel Studio */}
+                    <div className="p-5 bg-[#0b1120] border border-white/10 rounded-3xl flex flex-col justify-between gap-4">
+                      <div className="space-y-1.5">
+                        <div className="text-xs text-cyan-400 font-semibold">Creator Studio · Simulcast Hub</div>
+                        <h3 className="text-base font-bold text-white">My Channel Studio</h3>
+                        <p className="text-xs text-neutral-400 leading-relaxed">
+                          Go live across T.E.A.R.S. TV, TEA Radio, and in-cabin screens with your audio mixer and caller board.
+                        </p>
                       </div>
                       <button
                         onClick={() => {
-                          const next = rideState.vehicleType === 'autonomous' ? 'human' : 'autonomous';
-                          setRideState(prev => ({ ...prev, vehicleType: next }));
-                          speakText(next === 'autonomous' ? "Switched to Autonomous Self-Driving Vehicle." : "Switched to Verified Human Driver.");
+                          setPwaMode('my_channel');
+                          speakText('Opening My Channel Broadcaster Studio.');
                         }}
-                        className="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                        className="w-full min-h-[46px] py-2.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-white/15 text-sm font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2"
                       >
-                        Toggle
+                        <RadioTower className="w-4 h-4 text-amber-400" />
+                        <span>Open Broadcaster Studio</span>
                       </button>
                     </div>
-
-                    <div className="p-4 bg-neutral-950 border border-white/10 rounded-2xl space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                          <CreditCard className="w-3.5 h-3.5 text-cyan-400" />
-                          <span>Payment Method</span>
-                        </span>
-                        <span className="text-[10px] font-mono text-neutral-400">
-                          {rideState.paymentMethod === 'corporate_account' ? '🏢 Corporate Billing' : '💳 Standard Billing'}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {[
-                          { id: 'personal_card' as const, label: 'Personal Card' },
-                          { id: 'cash_wallet' as const, label: 'Wallet ($50)' },
-                          { id: 'corporate_account' as const, label: '🏢 Corporate' }
-                        ].map(p => (
-                          <button
-                            key={p.id}
-                            onClick={() => setRideState(prev => ({ ...prev, paymentMethod: p.id }))}
-                            className={`py-2 px-2 rounded-xl text-xs font-bold border transition-all text-center cursor-pointer ${
-                              rideState.paymentMethod === p.id
-                                ? 'bg-purple-500/20 border-purple-400 text-purple-300'
-                                : 'bg-neutral-900 border-white/5 text-neutral-400 hover:text-white'
-                            }`}
-                          >
-                            {p.label}
-                          </button>
-                        ))}
-                      </div>
-
-                      {rideState.paymentMethod === 'corporate_account' && (
-                        <div className="p-3 bg-purple-950/40 border border-purple-500/30 rounded-xl space-y-2.5">
-                          <div className="flex items-center justify-between text-[11px] text-purple-300 font-bold">
-                            <span>Corporate Billing Policy:</span>
-                            <span className="font-mono text-[10px]">#CORP-8849-DET</span>
-                          </div>
-
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => setRideState(prev => ({ ...prev, corporatePurpose: 'business' }))}
-                              className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
-                                rideState.corporatePurpose === 'business'
-                                  ? 'bg-purple-600 text-white border-purple-400'
-                                  : 'bg-purple-950/60 text-purple-300 border-purple-500/20'
-                              }`}
-                            >
-                              💼 Business Travel
-                            </button>
-                            <button
-                              onClick={() => setRideState(prev => ({ ...prev, corporatePurpose: 'personal' }))}
-                              className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
-                                rideState.corporatePurpose === 'personal'
-                                  ? 'bg-amber-500 text-neutral-950 border-amber-400'
-                                  : 'bg-neutral-900 text-neutral-300 border-white/10'
-                              }`}
-                            >
-                              👤 Personal Ride
-                            </button>
-                          </div>
-
-                          {rideState.corporatePurpose === 'personal' && (
-                            <div className="p-2.5 bg-black/60 border border-amber-500/40 rounded-lg space-y-2 text-xs">
-                              <div className="flex items-start gap-2 text-neutral-300 text-[11px] leading-snug">
-                                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                                <div>
-                                  <strong className="text-amber-300 block">Prior Authorization Required</strong>
-                                  Corporate policy requires verified manager authorization for personal transactions.
-                                </div>
-                              </div>
-
-                              {rideState.isCorporateAuthorized ? (
-                                <div className="flex items-center justify-between p-2 bg-emerald-950/60 border border-emerald-500/50 rounded-lg text-emerald-300 text-xs font-bold">
-                                  <div className="flex items-center gap-1.5">
-                                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                                    <span>Authorization Verified (#8849)</span>
-                                  </div>
-                                  <button
-                                    onClick={() => setRideState(prev => ({ ...prev, isCorporateAuthorized: false }))}
-                                    className="text-[10px] text-neutral-400 hover:text-white underline"
-                                  >
-                                    Reset
-                                  </button>
-                                </div>
-                              ) : (
-                                <button
-                                  onClick={() => setShowCorpAuthModal(true)}
-                                  className="w-full py-2 bg-amber-500 hover:bg-amber-400 text-neutral-950 text-xs font-black rounded-lg transition-colors cursor-pointer"
-                                >
-                                  Verify Manager Prior Authorization
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {rideState.status === 'idle' ? (
-                        <button
-                          onClick={handleRequestRide}
-                          className="w-full py-3.5 bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:brightness-110 text-white font-black text-sm rounded-2xl shadow-lg shadow-cyan-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
-                        >
-                          <Car className="w-4 h-4" />
-                          <span>Request Safe Ride • {rideState.price}</span>
-                        </button>
-                      ) : (
-                        <button
-                          onClick={handleCancelRide}
-                          className="w-full py-3 bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-300 font-bold text-xs rounded-2xl transition-colors cursor-pointer"
-                        >
-                          Cancel Active Ride Request
-                        </button>
-                      )}
-                    </div>
                   </div>
-
-                  <div className="p-4 bg-gradient-to-r from-neutral-900 via-cyan-950/20 to-neutral-900 border border-cyan-500/30 rounded-3xl flex items-center justify-between gap-3 shadow-lg">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-2xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 shrink-0">
-                        <Layers className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white">Need other specialized tools?</div>
-                        <div className="text-[11px] text-neutral-400">All 15 standalone apps are available in My Apps.</div>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => setShowAppSuiteModal(true)}
-                      className="px-3.5 py-2 bg-cyan-500 hover:bg-cyan-400 text-neutral-950 text-xs font-black rounded-xl transition-all cursor-pointer shrink-0 shadow-md"
-                    >
-                      Open My Apps
-                    </button>
-                  </div>
-
                 </section>
               </div>
             )}
           </div>
         )}
 
+        {/* VIEW 2: T.E.A.R.S. CHANNEL 24/7 LIVE OTT TELEVISION */}
+        {pwaMode === 'tears_tv' && (
+          <div className="space-y-4">
+            <button
+              onClick={() => setPwaMode('mobility')}
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-xs font-semibold text-cyan-300 flex items-center gap-2 cursor-pointer"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>← Back to STEARSafe Rides</span>
+            </button>
+            <TearsChannelView
+              onSwitchToRadio={() => setPwaMode('tea_radio')}
+              onOpenStudio={() => setPwaMode('my_channel')}
+              speakText={speakText}
+            />
+          </div>
+        )}
+
+        {/* VIEW 3: TEA RADIO DIGITAL BROADCAST NETWORK */}
+        {pwaMode === 'tea_radio' && (
+          <div className="space-y-4">
+            <button
+              onClick={() => setPwaMode('mobility')}
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-xs font-semibold text-cyan-300 flex items-center gap-2 cursor-pointer"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>← Back to STEARSafe Rides</span>
+            </button>
+            <TeaRadioView
+              onSwitchToTv={() => setPwaMode('tears_tv')}
+              onOpenStudio={() => setPwaMode('my_channel')}
+              speakText={speakText}
+            />
+          </div>
+        )}
+
+        {/* VIEW 4: MY CHANNEL BROADCASTER STUDIO */}
+        {pwaMode === 'my_channel' && (
+          <div className="space-y-4">
+            <button
+              onClick={() => setPwaMode('mobility')}
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-xs font-semibold text-cyan-300 flex items-center gap-2 cursor-pointer"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>← Back to STEARSafe Rides</span>
+            </button>
+            <MyChannelStudioView
+              onSwitchToTv={() => setPwaMode('tears_tv')}
+              onSwitchToRadio={() => setPwaMode('tea_radio')}
+              speakText={speakText}
+              userEmail={userProfile?.email || 'jeanelldetroit37@gmail.com'}
+            />
+          </div>
+        )}
       </main>
 
-      {/* 4. PWA OFFLINE INDICATOR */}
+      {/* Clean Quiet Footer with Legal, Accessibility & Phone Support */}
+      <footer className="border-t border-white/10 bg-[#070b16] px-4 sm:px-6 py-6 mt-8">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-400">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-white">STEARSafe Mobility</span>
+            <span aria-hidden="true">·</span>
+            <a href="tel:3135103610" className="hover:text-cyan-300 inline-flex items-center gap-1">
+              <Phone className="w-3.5 h-3.5" />
+              <span>(313) 510-3610</span>
+            </a>
+            <span aria-hidden="true">·</span>
+            <span>Detroit, Michigan</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4">
+            <a href="/accessibility.html" target="_blank" rel="noopener noreferrer" className="hover:text-white underline-offset-4 hover:underline">
+              Accessibility Statement
+            </a>
+            <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="hover:text-white underline-offset-4 hover:underline">
+              Privacy Policy
+            </a>
+            <a href="/terms.html" target="_blank" rel="noopener noreferrer" className="hover:text-white underline-offset-4 hover:underline">
+              Terms of Service
+            </a>
+            <button
+              onClick={() => setShowPlatformModal(true)}
+              className="hover:text-cyan-300 cursor-pointer"
+            >
+              PWA Developer Links
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      {/* 4. SOS EMERGENCY ALERT (Fixed In-Transit Button + Silent Audio & Geolocation Modal) */}
+      <SOSEmergencyAlert
+        rideStatus={rideState.status}
+        vehicleModel={rideState.vehicleModel}
+        driverName={rideState.driverName}
+        pickup={rideState.pickup}
+        destination={rideState.destination}
+        externalTriggerCount={sosTriggerCount}
+        speakText={speakText}
+      />
+
+      {/* 5. PWA OFFLINE INDICATOR */}
       <OfflineIndicator />
 
-      {/* 5. MODALS */}
+      {/* 6. MODALS */}
       <IdentityRegistrationModal
         isOpen={showRegistrationModal}
         onClose={() => setShowRegistrationModal(false)}
         onRegistered={(profile) => {
           setUserProfile(profile);
-          showToast(`Welcome ${profile.fullName}! 100% Zero-Fraud Identity Verified.`);
+          showToast(`Welcome ${profile.fullName}! Zero-Fraud Identity Verified.`);
         }}
         currentProfile={userProfile}
         speakText={speakText}
@@ -897,8 +1171,8 @@ export default function App() {
         isOpen={showCorpAuthModal}
         onClose={() => setShowCorpAuthModal(false)}
         onVerified={() => {
-          setRideState(prev => ({ ...prev, isCorporateAuthorized: true }));
-          showToast("Manager Prior Authorization Verified successfully.", true);
+          setRideState((prev) => ({ ...prev, isCorporateAuthorized: true }));
+          showToast('Manager Prior Authorization Verified successfully.', true);
         }}
       />
 
@@ -924,6 +1198,14 @@ export default function App() {
         speakText={speakText}
       />
 
+      <SmartEcosystemModal
+        isOpen={showSmartEcoModal}
+        onClose={() => setShowSmartEcoModal(false)}
+        smartTvMode={smartTvMode}
+        onToggleSmartTvMode={() => setSmartTvMode((v) => !v)}
+        onVoiceCommand={handleVoiceCommand}
+        speakText={speakText}
+      />
     </div>
   );
 }

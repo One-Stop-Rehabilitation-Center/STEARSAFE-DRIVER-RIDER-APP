@@ -83,6 +83,7 @@ export const CrossPlatformGuideModal: React.FC<CrossPlatformGuideModalProps> = (
 
   const PRIVACY_URL = `${DEV_URL}/privacy.html`;
   const TERMS_URL = `${DEV_URL}/terms.html`;
+  const ACCESSIBILITY_URL = `${DEV_URL}/accessibility.html`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-3 sm:p-6 overflow-y-auto">
@@ -96,19 +97,17 @@ export const CrossPlatformGuideModal: React.FC<CrossPlatformGuideModalProps> = (
             </div>
             <div>
               <h2 className="text-base font-black text-white flex items-center gap-2">
-                <span>Developer Hub & 1-Click Store Packaging</span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono">
-                  READY
-                </span>
+                <span>STEARSafe PWA Package &amp; Play Console Hub</span>
               </h2>
               <p className="text-xs text-neutral-400 font-mono">
-                App ID: <span className="text-cyan-400 font-bold">{APP_ID}</span>
+                App ID: <span className="text-cyan-400 font-bold">{APP_ID}</span> · Support: (313) 510-3610
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl bg-neutral-900/80 hover:bg-neutral-800 text-neutral-400 hover:text-white transition-colors cursor-pointer"
+            aria-label="Close Developer Hub"
+            className="min-h-[44px] min-w-[44px] rounded-xl bg-neutral-900/80 hover:bg-neutral-800 text-neutral-400 hover:text-white transition-colors cursor-pointer flex items-center justify-center"
           >
             <X className="w-5 h-5" />
           </button>
@@ -119,16 +118,16 @@ export const CrossPlatformGuideModal: React.FC<CrossPlatformGuideModalProps> = (
           
           {/* FASTEST 1-CLICK PATH: DIRECT PWABUILDER LINKS */}
           <div className="p-4 rounded-2xl bg-gradient-to-br from-cyan-500/15 via-[#0d1629] to-neutral-950 border border-cyan-500/30 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-white font-bold text-sm">
                 <Zap className="w-4 h-4 text-cyan-400" />
-                <span>Fastest 1-Click Package Link (PWABuilder)</span>
+                <span>Fresh STEARSafe PWA Package Links (PWABuilder)</span>
               </div>
-              <span className="text-[11px] font-mono text-cyan-400">Complete in &lt; 2 minutes</span>
+              <span className="text-xs font-mono text-cyan-400">Ready for Dev Build</span>
             </div>
 
             <p className="text-xs text-neutral-300 leading-relaxed">
-              PWABuilder automatically validates your manifest, precached service worker, and generates signed Google Play AAB/APK bundles, Windows MSIX installers, and iOS WebClips.
+              Use the link below to generate a fresh Android AAB/APK, iOS WebClip, or Windows MSIX package for STEARSafe (with T.E.A.R.S. TV &amp; TEA Radio shortcuts included). When uploading store graphics to Google Play Console, select only your clean high-resolution approved screenshots and icons without copyrighted third-party logos.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
@@ -136,34 +135,34 @@ export const CrossPlatformGuideModal: React.FC<CrossPlatformGuideModalProps> = (
                 href={PWABUILDER_DEV}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-neutral-950 font-black text-xs flex items-center justify-between transition-all shadow-md shadow-cyan-500/20 cursor-pointer"
+                className="min-h-[48px] p-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-neutral-950 font-black text-xs flex items-center justify-between transition-all shadow-md shadow-cyan-500/20 cursor-pointer"
               >
                 <div className="flex items-center gap-2">
                   <ExternalLink className="w-4 h-4" />
-                  <span>Package Dev Applet URL</span>
+                  <span>Package Dev PWA (PWABuilder)</span>
                 </div>
-                <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-black/20">Launch &rarr;</span>
+                <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-black/20">Open &rarr;</span>
               </a>
 
               <a
                 href={PWABUILDER_PRE}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:brightness-110 text-white font-black text-xs flex items-center justify-between transition-all shadow-md shadow-blue-500/20 cursor-pointer"
+                className="min-h-[48px] p-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:brightness-110 text-white font-black text-xs flex items-center justify-between transition-all shadow-md shadow-blue-500/20 cursor-pointer"
               >
                 <div className="flex items-center gap-2">
                   <ExternalLink className="w-4 h-4" />
-                  <span>Package Production URL</span>
+                  <span>Package Shared Production URL</span>
                 </div>
-                <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-black/20">Launch &rarr;</span>
+                <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-black/20">Open &rarr;</span>
               </a>
             </div>
 
             {/* Copyable URL shortcuts */}
-            <div className="pt-2 flex flex-wrap items-center gap-2 text-[11px] font-mono">
+            <div className="pt-2 flex flex-wrap items-center gap-2 text-xs font-mono">
               <button
                 onClick={() => copyToClipboard(DEV_URL, 'devUrl')}
-                className="px-2.5 py-1 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-white/10 flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[40px] px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-white/10 flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 {copiedLink === 'devUrl' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedLink === 'devUrl' ? 'Copied Dev URL!' : 'Copy Dev URL'}</span>
@@ -171,7 +170,7 @@ export const CrossPlatformGuideModal: React.FC<CrossPlatformGuideModalProps> = (
 
               <button
                 onClick={() => copyToClipboard(PWABUILDER_DEV, 'pwaLink')}
-                className="px-2.5 py-1 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-white/10 flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[40px] px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-white/10 flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 {copiedLink === 'pwaLink' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedLink === 'pwaLink' ? 'Copied PWABuilder Link!' : 'Copy PWABuilder Link'}</span>
@@ -179,27 +178,39 @@ export const CrossPlatformGuideModal: React.FC<CrossPlatformGuideModalProps> = (
             </div>
           </div>
 
-          {/* GOOGLE PLAY CONSOLE APP CONTENT & PRIVACY POLICY SHORTCUTS */}
+          {/* GOOGLE PLAY CONSOLE COMPLIANCE URLS */}
           <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-neutral-900 to-neutral-950 border border-emerald-500/30 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-bold text-white text-sm">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                <span>Google Play Console: Privacy Policy & Store Assets</span>
+                <span>Google Play Console Compliance URLs &amp; Store Assets</span>
               </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
-                Action Required in Play Console
-              </span>
+            </div>
+
+            {/* Accessibility URL Box */}
+            <div className="p-3 rounded-xl bg-black/60 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="overflow-hidden">
+                <div className="text-xs font-bold text-amber-300">Official STEARSafe Accessibility URL (WCAG 2.1 AA):</div>
+                <div className="text-xs font-mono text-neutral-300 truncate">{ACCESSIBILITY_URL}</div>
+              </div>
+              <button
+                onClick={() => copyToClipboard(ACCESSIBILITY_URL, 'accessibilityUrl')}
+                className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-neutral-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              >
+                {copiedLink === 'accessibilityUrl' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedLink === 'accessibilityUrl' ? 'Copied Accessibility URL!' : 'Copy Accessibility URL'}</span>
+              </button>
             </div>
 
             {/* Privacy Policy Box */}
             <div className="p-3 rounded-xl bg-black/60 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="overflow-hidden">
-                <div className="text-[11px] font-bold text-emerald-300">Your Official Privacy Policy URL:</div>
+                <div className="text-xs font-bold text-emerald-300">Official Privacy Policy URL:</div>
                 <div className="text-xs font-mono text-neutral-300 truncate">{PRIVACY_URL}</div>
               </div>
               <button
                 onClick={() => copyToClipboard(PRIVACY_URL, 'privacyUrl')}
-                className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-md active:scale-95"
+                className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
                 {copiedLink === 'privacyUrl' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedLink === 'privacyUrl' ? 'Copied Privacy URL!' : 'Copy Privacy URL'}</span>
@@ -209,12 +220,12 @@ export const CrossPlatformGuideModal: React.FC<CrossPlatformGuideModalProps> = (
             {/* Terms of Service Box */}
             <div className="p-3 rounded-xl bg-black/60 border border-cyan-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="overflow-hidden">
-                <div className="text-[11px] font-bold text-cyan-300">Your Official Terms of Service URL:</div>
+                <div className="text-xs font-bold text-cyan-300">Official Terms of Service URL:</div>
                 <div className="text-xs font-mono text-neutral-300 truncate">{TERMS_URL}</div>
               </div>
               <button
                 onClick={() => copyToClipboard(TERMS_URL, 'termsUrl')}
-                className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-neutral-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-md active:scale-95"
+                className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-neutral-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
                 {copiedLink === 'termsUrl' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedLink === 'termsUrl' ? 'Copied Terms URL!' : 'Copy Terms URL'}</span>

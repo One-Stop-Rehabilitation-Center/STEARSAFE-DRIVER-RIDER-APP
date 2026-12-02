@@ -12,12 +12,12 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'billboard-stearsafe.png', 'tears-logo-512.png'],
+        includeAssets: ['favicon.ico', 'icon.svg', 'apple-touch-icon.png', 'billboard-stearsafe.png', 'tears-logo-512.png'],
         manifest: {
           id: 'com.stearsafe.rider.driver.portal',
-          name: 'T.E.A.R.S. Channel, TEA Radio & STEARSafe Network',
-          short_name: 'TEARS Network',
-          description: "Detroit's 24/7 Live OTT Television, TEA Radio Broadcast Network, and Patented Hands-Free STEARSafe Mobility.",
+          name: 'S.T.E.A.R.S.afe Rider & Driver Portal',
+          short_name: 'STEARSafe',
+          description: 'Hands-free safe mobility, FICO Drive Score safety telemetry, SOS protection, Smart TV & Alexa support, plus T.E.A.R.S. TV & TEA Radio options.',
           theme_color: '#050811',
           background_color: '#050811',
           display: 'standalone',
