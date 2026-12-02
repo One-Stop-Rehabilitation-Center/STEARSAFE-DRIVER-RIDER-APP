@@ -23,16 +23,22 @@ body {
   outline-offset: 2px;
 }
 
-/* Smart TV / Senior-Friendly Large Text Mode */
+/* Smart TV / Senior-Friendly 10-Foot Overscan Safe-Area & Large Text Mode */
 html.smart-tv-mode {
   font-size: 18px;
 }
 
+html.smart-tv-mode body {
+  padding: 12px 24px;
+}
+
 html.smart-tv-mode button:focus-visible,
 html.smart-tv-mode a:focus-visible,
-html.smart-tv-mode input:focus-visible {
+html.smart-tv-mode input:focus-visible,
+html.smart-tv-mode select:focus-visible {
   outline: 4px solid #facc15;
   outline-offset: 3px;
+  box-shadow: 0 0 0 8px rgba(250, 204, 21, 0.18);
   transform: scale(1.02);
 }
 
@@ -57,6 +63,16 @@ html.smart-tv-mode input:focus-visible {
   }
 }
 
+@keyframes tripEvGlide {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translateY(0px);
+  }
+  50% {
+    transform: translate(-50%, -50%) translateY(-2px);
+  }
+}
+
 .trip-flow-bar {
   background-size: 200% 100%;
   animation: tripFlowShimmer 2.4s linear infinite;
@@ -66,9 +82,14 @@ html.smart-tv-mode input:focus-visible {
   animation: tripBeaconPulse 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
+.trip-ev-glider {
+  animation: tripEvGlide 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .trip-flow-bar,
-  .trip-beacon-ring {
+  .trip-beacon-ring,
+  .trip-ev-glider {
     animation: none;
   }
 }

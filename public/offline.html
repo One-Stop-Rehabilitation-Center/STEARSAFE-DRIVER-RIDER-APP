@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050811" />
+  <title>Offline — S.T.E.A.R.S.afe™ Rider &amp; Driver Portal</title>
+  <link rel="icon" type="image/png" href="/pwa-192x192.png" />
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #0f1b33 0%, #050811 65%);
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 480px;
+      background: rgba(11, 18, 32, 0.94);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      text-align: center;
+    }
+    .icon {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      margin: 0 auto 16px;
+      display: block;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    p {
+      margin: 0 0 20px;
+      color: #cbd5e1;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 0;
+    }
+    .btn-primary {
+      background: #22d3ee;
+      color: #050811;
+    }
+    .btn-sos {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+    }
+    .policy {
+      font-size: 11px;
+      color: #94a3b8;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 14px;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img src="/pwa-192x192.png" alt="STEARSafe Icon" class="icon" />
+    <div class="status">Offline Mode Active</div>
+    <h1>S.T.E.A.R.S.afe™ Network Paused</h1>
+    <p>
+      Your device is temporarily offline. Reconnect to resume live Ring dual-camera watch,
+      FICO® Drive Score trip history, and dispatch. Emergency phone dispatch remains available anytime.
+    </p>
+    <div class="actions">
+      <button type="button" class="btn btn-primary" onclick="window.location.reload()">
+        Retry Connection
+      </button>
+      <a class="btn btn-sos" href="tel:3135103610">
+        Call STEARSafe Priority Line · (313) 510-3610
+      </a>
+      <a class="btn btn-secondary" href="mailto:support@tearschannel.online">
+        Email support@tearschannel.online
+      </a>
+    </div>
+    <div class="policy">
+      Zero Local-Device Honeypot Policy: Only static app shell assets are cached offline.
+      No trip logs, Ring feeds, or personal identity records are stored on your device.
+    </div>
+  </main>
+</body>
+</html>

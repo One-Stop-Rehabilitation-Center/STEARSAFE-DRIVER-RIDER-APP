@@ -212,7 +212,7 @@ export const IdentityRegistrationModal: React.FC<IdentityRegistrationModalProps>
       verifiedAt: new Date().toISOString()
     };
 
-    localStorage.setItem('stearsafe_user_profile', JSON.stringify(profile));
+    // Zero local-device honeypot storage: keep verified profile strictly in ephemeral session memory
     onRegistered(profile);
     speakText(`Registration complete. Welcome ${fullName} to the verified STEARSafe network.`);
     setStep('complete');

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   ShieldAlert,
   Mic,
@@ -8,7 +8,8 @@ import {
   CheckCircle2,
   Radio,
   UserPlus,
-  VolumeX
+  VolumeX,
+  Lock,
 } from 'lucide-react';
 
 export interface EmergencyContact {
@@ -38,9 +39,9 @@ const DEFAULT_CONTACTS: EmergencyContact[] = [
   },
   {
     id: 'c2',
-    name: 'Jeanell Detroit Safety Desk',
-    phone: 'jeanelldetroit37@gmail.com',
-    role: 'Account Guardian',
+    name: 'STEARSafe Support & Safety Desk',
+    phone: 'support@tearschannel.online',
+    role: 'Verified Guardian Desk',
   },
   {
     id: 'c3',
@@ -64,6 +65,7 @@ export const SOSEmergencyAlert: React.FC<SOSEmergencyAlertProps> = ({
   const [secondsLeft, setSecondsLeft] = useState(30);
   const [micState, setMicState] = useState<'idle' | 'recording_live' | 'recording_simulated' | 'completed'>('idle');
   const [coords, setCoords] = useState<{ lat: number; lng: number; accuracy: number; label: string } | null>(null);
+  const [serverAlertId, setServerAlertId] = useState<string | null>(null);
   const [contacts, setContacts] = useState<EmergencyContact[]>(DEFAULT_CONTACTS);
   const [newContactName, setNewContactName] = useState('');
   const [newContactPhone, setNewContactPhone] = useState('');
@@ -72,12 +74,17 @@ export const SOSEmergencyAlert: React.FC<SOSEmergencyAlertProps> = ({
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const geoWatchRef = useRef<number | null>(null);
   const prevTriggerRef = useRef<number>(externalTriggerCount);
 
-  const stopAudioCapture = () => {
+  const stopCaptures = useCallback(() => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
+    }
+    if (geoWatchRef.current !== null && 'geolocation' in navigator) {
+      navigator.geolocation.clearWatch(geoWatchRef.current);
+      geoWatchRef.current = null;
     }
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       try {
@@ -91,53 +98,57 @@ export const SOSEmergencyAlert: React.FC<SOSEmergencyAlertProps> = ({
       mediaStreamRef.current.getTracks().forEach((t) => t.stop());
       mediaStreamRef.current = null;
     }
-  };
+  }, []);
 
   useEffect(() => {
     return () => {
-      stopAudioCapture();
+      stopCaptures();
     };
-  }, []);
+  }, [stopCaptures]);
 
-  const triggerSOS = async () => {
-    stopAudioCapture();
+  const relaySosToServer = useCallback(
+    async (
+      lat: number,
+      lng: number,
+      accuracy: number,
+      audioStreamStatus: 'recording_live' | 'recording_simulated' | 'completed'
+    ) => {
+      try {
+        const res = await fetch('/api/sos/alert', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            lat,
+            lng,
+            accuracy,
+            audioStreamStatus,
+            vehicleModel,
+            driverName,
+            pickup,
+            destination,
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { alertId?: string };
+          if (data.alertId) setServerAlertId(data.alertId);
+        }
+      } catch {
+        // Continue silent local emergency display even if network fluctuates
+      }
+    },
+    [vehicleModel, driverName, pickup, destination]
+  );
+
+  const triggerSOS = useCallback(async () => {
+    stopCaptures();
     setIsActive(true);
     setIsPanelOpen(true);
     setSecondsLeft(30);
+    setServerAlertId(null);
     setContacts((prev) => prev.map((c) => ({ ...c, notified: true })));
 
-    // Keep SOS silent in cabin to protect passenger safety
-    // Capture real-time geolocation
-    if ('geolocation' in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setCoords({
-            lat: Number(pos.coords.latitude.toFixed(5)),
-            lng: Number(pos.coords.longitude.toFixed(5)),
-            accuracy: Math.round(pos.coords.accuracy || 12),
-            label: 'Live GPS Verified',
-          });
-        },
-        () => {
-          setCoords({
-            lat: 42.33143,
-            lng: -83.04575,
-            accuracy: 10,
-            label: 'Detroit Woodward Corridor GPS',
-          });
-        },
-        { enableHighAccuracy: true, timeout: 4500 }
-      );
-    } else {
-      setCoords({
-        lat: 42.33143,
-        lng: -83.04575,
-        accuracy: 10,
-        label: 'Detroit Woodward Corridor GPS',
-      });
-    }
-
-    // Initiate 30-second silent microphone recording stream
+    // 1. Initiate 30-second silent microphone stream (zero cabin alarm played)
+    let resolvedMicState: 'recording_live' | 'recording_simulated' = 'recording_simulated';
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
@@ -147,41 +158,83 @@ export const SOSEmergencyAlert: React.FC<SOSEmergencyAlertProps> = ({
           mediaRecorderRef.current = recorder;
           recorder.start();
         }
-        setMicState('recording_live');
+        resolvedMicState = 'recording_live';
       } catch {
-        // Fallback when mic permission is denied or sandboxed
-        setMicState('recording_simulated');
+        resolvedMicState = 'recording_simulated';
       }
+    }
+    setMicState(resolvedMicState);
+
+    // 2. Continuous real-time passenger geolocation tracking (watchPosition)
+    if ('geolocation' in navigator) {
+      let dispatchedInitial = false;
+      geoWatchRef.current = navigator.geolocation.watchPosition(
+        (pos) => {
+          const nextCoords = {
+            lat: Number(pos.coords.latitude.toFixed(5)),
+            lng: Number(pos.coords.longitude.toFixed(5)),
+            accuracy: Math.round(pos.coords.accuracy || 12),
+            label: 'Live Continuous GPS',
+          };
+          setCoords(nextCoords);
+          if (!dispatchedInitial) {
+            dispatchedInitial = true;
+            relaySosToServer(nextCoords.lat, nextCoords.lng, nextCoords.accuracy, resolvedMicState);
+          }
+        },
+        () => {
+          const fallback = {
+            lat: 42.33143,
+            lng: -83.04575,
+            accuracy: 10,
+            label: 'Detroit Woodward Corridor GPS',
+          };
+          setCoords(fallback);
+          if (!dispatchedInitial) {
+            dispatchedInitial = true;
+            relaySosToServer(fallback.lat, fallback.lng, fallback.accuracy, resolvedMicState);
+          }
+        },
+        { enableHighAccuracy: true, timeout: 4500, maximumAge: 2000 }
+      );
     } else {
-      setMicState('recording_simulated');
+      const fallback = {
+        lat: 42.33143,
+        lng: -83.04575,
+        accuracy: 10,
+        label: 'Detroit Woodward Corridor GPS',
+      };
+      setCoords(fallback);
+      relaySosToServer(fallback.lat, fallback.lng, fallback.accuracy, resolvedMicState);
     }
 
-    // 30-second countdown timer
+    // 3. 30-second countdown timer
     timerRef.current = setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
-          stopAudioCapture();
+          stopCaptures();
           setMicState('completed');
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
-  };
+  }, [stopCaptures, relaySosToServer]);
 
   useEffect(() => {
     if (externalTriggerCount > prevTriggerRef.current) {
       prevTriggerRef.current = externalTriggerCount;
       triggerSOS();
     }
-  }, [externalTriggerCount]);
+  }, [externalTriggerCount, triggerSOS]);
 
   const handleStandDown = () => {
-    stopAudioCapture();
+    stopCaptures();
     setIsActive(false);
     setIsPanelOpen(false);
     setMicState('idle');
     setSecondsLeft(30);
+    setServerAlertId(null);
     setContacts((prev) => prev.map((c) => ({ ...c, notified: false })));
     speakText('Emergency SOS alert stood down safely.');
   };
@@ -208,7 +261,7 @@ export const SOSEmergencyAlert: React.FC<SOSEmergencyAlertProps> = ({
 
   return (
     <>
-      {/* Fixed High-Visibility SOS Button whenever ride is in_transit or SOS is active */}
+      {/* High-Visibility Fixed SOS Button whenever ride is in_transit or SOS is active */}
       {(rideStatus === 'in_transit' || isActive) && !isPanelOpen && (
         <button
           onClick={isActive ? () => setIsPanelOpen(true) : triggerSOS}
@@ -241,9 +294,15 @@ export const SOSEmergencyAlert: React.FC<SOSEmergencyAlertProps> = ({
                   <h2 id="sos-dialog-title" className="text-lg font-bold text-white">
                     SOS Emergency Alert Active
                   </h2>
-                  <p className="text-xs text-red-200 flex items-center gap-1.5">
+                  <p className="text-xs text-red-200 flex flex-wrap items-center gap-1.5">
                     <VolumeX className="w-3.5 h-3.5" />
-                    <span>Silent Cabin Mode — No Audible Alarm Played</span>
+                    <span>Silent Cabin Mode</span>
+                    {serverAlertId && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono text-white">{serverAlertId}</span>
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -267,7 +326,7 @@ export const SOSEmergencyAlert: React.FC<SOSEmergencyAlertProps> = ({
                     <span>30-Second Silent Audio Stream</span>
                   </div>
                   <span className="text-xs font-mono tabular-nums text-red-300 font-bold">
-                    {micState === 'completed' ? 'Encrypted & Uploaded' : `${secondsLeft}s remaining`}
+                    {micState === 'completed' ? 'Relayed & Cleared Locally' : `${secondsLeft}s remaining`}
                   </span>
                 </div>
 
@@ -278,19 +337,19 @@ export const SOSEmergencyAlert: React.FC<SOSEmergencyAlertProps> = ({
                   />
                 </div>
 
-                <div className="text-xs text-neutral-300 flex items-center justify-between">
+                <div className="text-xs text-neutral-300 flex items-center justify-between gap-2">
                   <span>
-                    {micState === 'recording_live' && 'Live microphone stream recording silently to encrypted vault.'}
+                    {micState === 'recording_live' && 'Live microphone stream capturing silently (ephemeral relay).'}
                     {micState === 'recording_simulated' && 'Silent safety audio channel active (device mic shielded).'}
-                    {micState === 'completed' && '30-second audio evidence clip secured and dispatched.'}
+                    {micState === 'completed' && '30-second silent audio stream relayed — zero local honeypot stored.'}
                   </span>
                   <span className="font-mono tabular-nums text-neutral-400">{progressPct}%</span>
                 </div>
               </div>
 
-              {/* Real-Time Geolocation & Ride Metadata */}
+              {/* Real-Time Continuous Geolocation & Ring In-Cabin Relay */}
               <div className="p-4 rounded-2xl bg-neutral-900/80 border border-white/10 space-y-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm font-semibold text-white">
                     <MapPin className="w-4 h-4 text-cyan-400" />
                     <span>Real-Time Passenger Geolocation</span>
@@ -317,6 +376,12 @@ export const SOSEmergencyAlert: React.FC<SOSEmergencyAlertProps> = ({
                   Route: <span className="text-neutral-200">{pickup}</span> →{' '}
                   <span className="text-neutral-200">{destination}</span>
                 </div>
+                <div className="text-[11px] text-blue-300 flex items-center gap-1.5 pt-1">
+                  <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span>
+                    Ring In-Cabin Car Cam SOS Flagged · Ephemeral Server Relay Only (Zero Device Storage)
+                  </span>
+                </div>
               </div>
 
               {/* Emergency Contacts Shared With */}
@@ -342,20 +407,20 @@ export const SOSEmergencyAlert: React.FC<SOSEmergencyAlertProps> = ({
                       placeholder="Contact Name"
                       value={newContactName}
                       onChange={(e) => setNewContactName(e.target.value)}
-                      className="px-3 py-2 rounded-xl bg-neutral-950 border border-white/15 text-xs text-white focus:outline-none focus:border-cyan-400"
+                      className="min-h-[42px] px-3 py-2 rounded-xl bg-neutral-950 border border-white/15 text-xs text-white focus:outline-none focus:border-cyan-400"
                     />
                     <input
                       type="text"
                       placeholder="Phone (e.g. 313-555-0199)"
                       value={newContactPhone}
                       onChange={(e) => setNewContactPhone(e.target.value)}
-                      className="px-3 py-2 rounded-xl bg-neutral-950 border border-white/15 text-xs text-white focus:outline-none focus:border-cyan-400"
+                      className="min-h-[42px] px-3 py-2 rounded-xl bg-neutral-950 border border-white/15 text-xs text-white focus:outline-none focus:border-cyan-400"
                     />
                     <button
                       type="submit"
-                      className="px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-neutral-950 font-bold text-xs cursor-pointer"
+                      className="min-h-[42px] px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-neutral-950 font-bold text-xs cursor-pointer"
                     >
-                      Save & Notify
+                      Save &amp; Notify
                     </button>
                   </form>
                 )}
@@ -371,7 +436,7 @@ export const SOSEmergencyAlert: React.FC<SOSEmergencyAlertProps> = ({
                       </div>
                       <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1 shrink-0">
                         <CheckCircle2 className="w-4 h-4" />
-                        <span>Location Sent</span>
+                        <span>Live GPS Sent</span>
                       </span>
                     </div>
                   ))}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Car,
   Tv,
@@ -24,7 +24,8 @@ import {
   FileText,
   Phone,
   Accessibility,
-  Mic
+  Mic,
+  Video
 } from 'lucide-react';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { TearsChannelModal } from './components/TearsChannelModal';
@@ -37,6 +38,11 @@ import { CrossPlatformGuideModal } from './components/CrossPlatformGuideModal';
 import { IdentityRegistrationModal, UserProfile } from './components/IdentityRegistrationModal';
 import { BillboardShowcase } from './components/BillboardShowcase';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import {
+  registerBackgroundSafetySync,
+  requestTripWakeLock,
+  setStearSafeAppBadge,
+} from './utils/pwaCapabilities';
 import { TearsChannelView } from './components/TearsChannelView';
 import { TeaRadioView } from './components/TeaRadioView';
 import { MyChannelStudioView } from './components/MyChannelStudioView';
@@ -45,6 +51,8 @@ import { SOSEmergencyAlert } from './components/SOSEmergencyAlert';
 import { SafetyScorecard } from './components/SafetyScorecard';
 import { TripProgressStepper } from './components/TripProgressStepper';
 import { SmartEcosystemModal } from './components/SmartEcosystemModal';
+import { TripHistoryPortal } from './components/TripHistoryPortal';
+import type { TripServiceType } from './types/ringAndTrips';
 
 interface RideBooking {
   pickup: string;
@@ -91,32 +99,25 @@ export default function App() {
   const [showRegistrationModal, setShowRegistrationModal] = useState<boolean>(false);
   const [showContractModal, setShowContractModal] = useState<boolean>(false);
   const [showSmartEcoModal, setShowSmartEcoModal] = useState<boolean>(false);
+  const [smartEcoInitialTab, setSmartEcoInitialTab] = useState<'tv_alexa' | 'ring' | 'adp' | 'store_kit'>('tv_alexa');
+  const [tripHistoryRefreshKey, setTripHistoryRefreshKey] = useState<number>(0);
+  const bookingCardRef = useRef<HTMLDivElement | null>(null);
 
-  // User Identity & Registration State (updated phone 313-510-3610)
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(() => {
-    const saved = localStorage.getItem('stearsafe_user_profile');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        // fallback below
-      }
-    }
-    return {
-      isRegistered: true,
-      fullName: 'Jeanell Detroit',
-      email: 'jeanelldetroit37@gmail.com',
-      phone: '(313) 510-3610',
-      dob: '1992-06-15',
-      age: 34,
-      isAdult: true,
-      accountType: 'adult_independent',
-      govtIdType: 'driver_license',
-      govtIdNumber: 'M-482-990-128',
-      faceVerified: true,
-      govtIdVerified: true,
-      verifiedAt: new Date().toISOString(),
-    };
+  // Ephemeral User Identity State (Zero Local-Device Honeypot Storage)
+  const [userProfile, setUserProfile] = useState<UserProfile | null>({
+    isRegistered: true,
+    fullName: 'Jeanell Detroit',
+    email: 'support@tearschannel.online',
+    phone: '(313) 510-3610',
+    dob: '1992-06-15',
+    age: 34,
+    isAdult: true,
+    accountType: 'adult_independent',
+    govtIdType: 'driver_license',
+    govtIdNumber: 'M-482-990-128',
+    faceVerified: true,
+    govtIdVerified: true,
+    verifiedAt: new Date().toISOString(),
   });
 
   // Booking & Ride State
@@ -138,6 +139,67 @@ export default function App() {
 
   const [notification, setNotification] = useState<string | null>(null);
 
+  // Handle PWA Manifest App Capabilities on launch:
+  // shortcuts (?view=driver|ring), share_target (?share_text=...), protocol_handlers (?protocol=web+stearsafe://...)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const view = params.get('view');
+    const protocolRaw = params.get('protocol');
+    const sharedText = params.get('share_text') || params.get('share_title') || '';
+
+    if (view === 'driver') {
+      setPwaMode('mobility');
+      setIsDriverMode(true);
+    } else if (view === 'ring') {
+      setPwaMode('mobility');
+      setSmartEcoInitialTab('ring');
+      setShowSmartEcoModal(true);
+    }
+
+    if (sharedText.trim().length > 0) {
+      const cleanedDest = sharedText.replace(/[<>]/g, '').trim().slice(0, 120);
+      setRideState((prev) => ({ ...prev, destination: cleanedDest }));
+      setNotification(`Shared destination loaded via PWA Share Target: ${cleanedDest}`);
+    }
+
+    if (protocolRaw) {
+      const normalized = protocolRaw.toLowerCase();
+      if (normalized.includes('driver')) {
+        setPwaMode('mobility');
+        setIsDriverMode(true);
+      } else if (normalized.includes('ring')) {
+        setSmartEcoInitialTab('ring');
+        setShowSmartEcoModal(true);
+      } else if (normalized.includes('tv')) {
+        setPwaMode('tears_tv');
+      } else if (normalized.includes('radio')) {
+        setPwaMode('tea_radio');
+      }
+    }
+
+    // Register lightweight background sync heartbeat when supported
+    registerBackgroundSafetySync().catch(() => {});
+  }, []);
+
+  // Keep Screen Wake Lock & OS App Badge active while ride is in_transit
+  useEffect(() => {
+    let releaseWakeLock: (() => Promise<void>) | null = null;
+    if (rideState.status === 'in_transit') {
+      setStearSafeAppBadge(1).catch(() => {});
+      requestTripWakeLock().then((releaser) => {
+        releaseWakeLock = releaser;
+      });
+    } else {
+      setStearSafeAppBadge(0).catch(() => {});
+    }
+    return () => {
+      if (releaseWakeLock) {
+        releaseWakeLock().catch(() => {});
+      }
+    };
+  }, [rideState.status]);
+
   // Toggle html.smart-tv-mode for Large-Text & TV D-Pad Focus Rings
   useEffect(() => {
     if (smartTvMode) {
@@ -147,9 +209,28 @@ export default function App() {
     }
   }, [smartTvMode]);
 
-  // Smart TV D-Pad / Remote Arrow Key Spatial Navigation
+  // Smart TV 2D Geometric Spatial D-Pad, Escape/Back & MediaPlayPause Navigation
   useEffect(() => {
     const handleRemoteKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowSmartEcoModal(false);
+        setShowTearsTvModal(false);
+        setShowTeaRadioModal(false);
+        setShowAppSuiteModal(false);
+        setShowCorpAuthModal(false);
+        setShowProjectionsModal(false);
+        setShowPlatformModal(false);
+        setShowRegistrationModal(false);
+        setShowContractModal(false);
+        return;
+      }
+
+      if (e.key === 'MediaPlayPause') {
+        e.preventDefault();
+        setPwaMode((prev) => (prev === 'tea_radio' ? 'tears_tv' : 'tea_radio'));
+        return;
+      }
+
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
@@ -161,20 +242,77 @@ export default function App() {
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
         const focusables = Array.from(
           document.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+            'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
           )
-        ).filter((el) => el.offsetParent !== null);
+        ).filter((el) => {
+          const rect = el.getBoundingClientRect();
+          return el.offsetParent !== null && rect.width > 0 && rect.height > 0;
+        });
 
         if (focusables.length === 0) return;
-        const idx = focusables.indexOf(document.activeElement as HTMLElement);
-        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        const activeEl = document.activeElement as HTMLElement | null;
+        if (!activeEl || !focusables.includes(activeEl)) {
           e.preventDefault();
-          const next = focusables[(idx + 1) % focusables.length];
-          next?.focus();
-        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-          e.preventDefault();
-          const prev = focusables[(idx - 1 + focusables.length) % focusables.length];
-          prev?.focus();
+          focusables[0]?.focus();
+          return;
+        }
+
+        const curr = activeEl.getBoundingClientRect();
+        const currX = curr.left + curr.width / 2;
+        const currY = curr.top + curr.height / 2;
+
+        let bestEl: HTMLElement | null = null;
+        let bestScore = Infinity;
+
+        for (const candidate of focusables) {
+          if (candidate === activeEl) continue;
+          const rect = candidate.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const dx = cx - currX;
+          const dy = cy - currY;
+
+          let inDirection = false;
+          let primaryDist = 0;
+          let crossDist = 0;
+
+          if (e.key === 'ArrowRight' && dx > 8) {
+            inDirection = true;
+            primaryDist = dx;
+            crossDist = Math.abs(dy);
+          } else if (e.key === 'ArrowLeft' && dx < -8) {
+            inDirection = true;
+            primaryDist = -dx;
+            crossDist = Math.abs(dy);
+          } else if (e.key === 'ArrowDown' && dy > 8) {
+            inDirection = true;
+            primaryDist = dy;
+            crossDist = Math.abs(dx);
+          } else if (e.key === 'ArrowUp' && dy < -8) {
+            inDirection = true;
+            primaryDist = -dy;
+            crossDist = Math.abs(dx);
+          }
+
+          if (!inDirection) continue;
+          const score = primaryDist + crossDist * 2.2;
+          if (score < bestScore) {
+            bestScore = score;
+            bestEl = candidate;
+          }
+        }
+
+        e.preventDefault();
+        if (bestEl) {
+          bestEl.focus();
+          bestEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } else {
+          const idx = focusables.indexOf(activeEl);
+          const fallback =
+            e.key === 'ArrowRight' || e.key === 'ArrowDown'
+              ? focusables[(idx + 1) % focusables.length]
+              : focusables[(idx - 1 + focusables.length) % focusables.length];
+          fallback?.focus();
         }
       }
     };
@@ -282,20 +420,76 @@ export default function App() {
     showToast('Ride cancelled safely.', true);
   };
 
-  const handleCompleteTrip = () => {
+  const handleCompleteTrip = async () => {
     setRideState((prev) => ({ ...prev, status: 'completed' }));
-    showToast('You have arrived safely at your destination. Thank you for riding with STEARSafe.', true);
+    showToast('You have arrived safely at your destination. Trip logged with FICO® Drive Score.', true);
+
+    try {
+      const res = await fetch('/api/trips', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pickup: rideState.pickup,
+          destination: rideState.destination,
+          driverName: rideState.driverName,
+          vehicleModel: rideState.vehicleModel,
+          fare: rideState.price,
+          serviceType: rideState.serviceType,
+          ficoDriveScore: 824,
+        }),
+      });
+      if (res.ok) {
+        setTripHistoryRefreshKey((k) => k + 1);
+      }
+    } catch {
+      // Ephemeral session continues cleanly if network is unreachable
+    }
+
     setTimeout(() => {
       setRideState((prev) => ({ ...prev, status: 'idle' }));
     }, 3500);
   };
 
-  // Handle Alexa / Smart TV Voice Remote commands
+  const handleRebookRoute = (
+    pickup: string,
+    destination: string,
+    serviceType: TripServiceType
+  ) => {
+    const priceByService: Record<TripServiceType, string> = {
+      standard: '$24.50',
+      ev: '$26.00',
+      wheelchair_nemt: '$28.00',
+      delivery: '$18.00',
+    };
+    setRideState((prev) => ({
+      ...prev,
+      pickup,
+      destination,
+      serviceType,
+      price: priceByService[serviceType],
+      status: 'idle',
+    }));
+    showToast(`Loaded route to ${destination} in Rider Booking.`, false);
+    bookingCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const openEcosystemHub = (tab: 'tv_alexa' | 'ring' | 'adp' | 'store_kit') => {
+    setSmartEcoInitialTab(tab);
+    setShowSmartEcoModal(true);
+  };
+
+  // Handle Alexa / Smart TV Voice Remote commands (Rider & Driver Portals)
   const handleVoiceCommand = (rawCommand: string) => {
     const cmd = rawCommand.toLowerCase();
     if (cmd.includes('sos') || cmd.includes('help') || cmd.includes('emergency')) {
       setPwaMode('mobility');
       setSosTriggerCount((c) => c + 1);
+      return;
+    }
+    if (cmd.includes('driver') || cmd.includes('cockpit') || cmd.includes('online')) {
+      setPwaMode('mobility');
+      setIsDriverMode(true);
+      showToast('Voice command executed: Opened STEARSafe Driver Cockpit.', true);
       return;
     }
     if (cmd.includes('radio') || cmd.includes('music') || cmd.includes('98.7')) {
@@ -308,7 +502,7 @@ export default function App() {
       showToast('Voice command executed: Opened T.E.A.R.S. Channel 24/7 Live TV.', true);
       return;
     }
-    if (cmd.includes('book') || cmd.includes('ride') || cmd.includes('driver')) {
+    if (cmd.includes('book') || cmd.includes('ride')) {
       setPwaMode('mobility');
       setIsDriverMode(false);
       handleRequestRide();
@@ -420,10 +614,10 @@ export default function App() {
             </button>
 
             <button
-              onClick={() => setShowSmartEcoModal(true)}
+              onClick={() => openEcosystemHub('ring')}
               className="min-h-[44px] px-1 border-b-2 border-transparent text-neutral-400 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              TV & Alexa
+              Ring &amp; Alexa
             </button>
           </nav>
 
@@ -547,11 +741,11 @@ export default function App() {
                 </button>
 
                 <button
-                  onClick={() => setShowSmartEcoModal(true)}
-                  className="min-h-[44px] px-3.5 py-2 rounded-xl bg-neutral-950 border border-white/10 hover:border-cyan-400/50 text-xs font-semibold text-neutral-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  onClick={() => openEcosystemHub('ring')}
+                  className="min-h-[44px] px-3.5 py-2 rounded-xl bg-neutral-950 border border-white/10 hover:border-blue-400/50 text-xs font-semibold text-neutral-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <Mic className="w-4 h-4 text-cyan-400" />
-                  <span>Alexa · Ring · ADP</span>
+                  <Mic className="w-4 h-4 text-blue-400" />
+                  <span>Ring · Alexa · ADP</span>
                 </button>
 
                 <button
@@ -606,6 +800,8 @@ export default function App() {
                 onOpenTearsTv={() => setPwaMode('tears_tv')}
                 onOpenTeaRadio={() => setPwaMode('tea_radio')}
                 onOpenAppSuite={() => setShowAppSuiteModal(true)}
+                onTriggerSOS={() => setSosTriggerCount((c) => c + 1)}
+                onOpenSmartEco={() => openEcosystemHub('tv_alexa')}
                 speakText={speakText}
               />
             ) : (
@@ -635,7 +831,14 @@ export default function App() {
 
                       <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-300">
                         <span className="font-medium">GPS Live · Detroit Woodward Corridor</span>
-                        <span className="font-mono text-emerald-400">Anti-Drunk · Anti-Sleepy Certified</span>
+                        <button
+                          type="button"
+                          onClick={() => openEcosystemHub('ring')}
+                          className="font-mono text-blue-300 hover:text-blue-200 inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Video className="w-3.5 h-3.5 text-cyan-400" />
+                          <span>Ring In-Cabin + Exterior Cam Ready</span>
+                        </button>
                       </div>
 
                       <div className="relative z-10 flex flex-col items-center justify-center my-6">
@@ -681,7 +884,7 @@ export default function App() {
                   </section>
 
                   {/* Right Column: Clear, All-Ages Ride Booking Card */}
-                  <section className="lg:col-span-5 flex flex-col gap-5">
+                  <section ref={bookingCardRef} className="lg:col-span-5 flex flex-col gap-5">
                     <div className="p-5 sm:p-6 bg-[#0b1120] border border-white/10 rounded-3xl space-y-5">
                       <div className="flex items-center justify-between gap-2">
                         <h2 className="text-lg font-bold text-white flex items-center gap-2">
@@ -929,6 +1132,14 @@ export default function App() {
                   </section>
                 </div>
 
+                {/* RIDER TRIP HISTORY PORTAL (Ephemeral Server Fetch · Zero Local Honeypot) */}
+                <TripHistoryPortal
+                  refreshTrigger={tripHistoryRefreshKey}
+                  onRebookRoute={handleRebookRoute}
+                  onOpenRingHub={() => openEcosystemHub('ring')}
+                  speakText={speakText}
+                />
+
                 {/* ADDITIONAL OPTIONS SECTION: T.E.A.R.S. TV, TEA RADIO & PARTNER TOOLS */}
                 <section aria-label="Additional Options" className="pt-2 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-white/10 pb-3">
@@ -1100,10 +1311,17 @@ export default function App() {
               <span>(313) 510-3610</span>
             </a>
             <span aria-hidden="true">·</span>
+            <a href="mailto:support@tearschannel.online" className="hover:text-cyan-300">
+              support@tearschannel.online
+            </a>
+            <span aria-hidden="true">·</span>
             <span>Detroit, Michigan</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
+            <a href="/press-kit.html" target="_blank" rel="noopener noreferrer" className="hover:text-amber-300 underline-offset-4 hover:underline">
+              Store &amp; Press Kit
+            </a>
             <a href="/accessibility.html" target="_blank" rel="noopener noreferrer" className="hover:text-white underline-offset-4 hover:underline">
               Accessibility Statement
             </a>
@@ -1114,10 +1332,10 @@ export default function App() {
               Terms of Service
             </a>
             <button
-              onClick={() => setShowPlatformModal(true)}
+              onClick={() => openEcosystemHub('store_kit')}
               className="hover:text-cyan-300 cursor-pointer"
             >
-              PWA Developer Links
+              Icons &amp; Store Links
             </button>
           </div>
         </div>
@@ -1201,6 +1419,7 @@ export default function App() {
       <SmartEcosystemModal
         isOpen={showSmartEcoModal}
         onClose={() => setShowSmartEcoModal(false)}
+        initialTab={smartEcoInitialTab}
         smartTvMode={smartTvMode}
         onToggleSmartTvMode={() => setSmartTvMode((v) => !v)}
         onVoiceCommand={handleVoiceCommand}

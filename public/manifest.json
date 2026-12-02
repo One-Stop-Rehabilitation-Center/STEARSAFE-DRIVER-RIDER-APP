@@ -1,47 +1,129 @@
 {
-  "id": "com.stearsafe.rider.driver.portal",
+  "id": "/",
   "name": "S.T.E.A.R.S.afe Rider & Driver Portal",
   "short_name": "STEARSafe",
-  "description": "Hands-free safe mobility, FICO Drive Score safety telemetry, SOS protection, Smart TV & Alexa support, plus T.E.A.R.S. TV & TEA Radio options.",
+  "description": "Ring-verified safe rides, anti-theft delivery claims, 30s silent SOS alerts, FICO Drive Score history, and Smart TV Alexa voice control.",
   "start_url": "/",
   "scope": "/",
+  "dir": "ltr",
+  "lang": "en-US",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "display_override": [
+    "window-controls-overlay",
+    "standalone",
+    "minimal-ui",
+    "browser"
+  ],
+  "orientation": "any",
   "theme_color": "#050811",
   "background_color": "#050811",
-  "lang": "en",
-  "categories": ["entertainment", "music", "news", "navigation", "travel"],
+  "categories": [
+    "navigation",
+    "travel",
+    "security",
+    "entertainment",
+    "music",
+    "lifestyle"
+  ],
+  "prefer_related_applications": false,
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://ais-pre-3u7bq5xl4hpn6mz6k6jmej-401364820245.us-west2.run.app/manifest.json"
+    }
+  ],
+  "launch_handler": {
+    "client_mode": ["focus-existing", "auto"]
+  },
+  "handle_links": "preferred",
+  "edge_side_panel": {
+    "preferred_width": 420
+  },
+  "protocol_handlers": [
+    {
+      "protocol": "web+stearsafe",
+      "url": "/?protocol=%s"
+    }
+  ],
+  "share_target": {
+    "action": "/?view=mobility&shared=1",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  },
+  "file_handlers": [
+    {
+      "action": "/?view=mobility&file=1",
+      "accept": {
+        "application/json": [".stearsafe"]
+      }
+    }
+  ],
   "shortcuts": [
     {
-      "name": "Watch T.E.A.R.S. Channel 24/7 TV",
+      "name": "Book STEARSafe Ride",
+      "short_name": "Safe Ride",
+      "description": "Anti-Drunk, Anti-Sleepy, Ring-verified safe ride dispatch",
+      "url": "/?view=mobility",
+      "icons": [
+        {
+          "src": "/pwa-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Driver Safety Cockpit",
+      "short_name": "Driver",
+      "description": "Voice-controlled driver sobriety & vigilance cockpit",
+      "url": "/?view=driver",
+      "icons": [
+        {
+          "src": "/pwa-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Ring Security & Package Claims",
+      "short_name": "Ring Guard",
+      "description": "Verify delivered packages, dual-cam watch & theft claims",
+      "url": "/?view=ring",
+      "icons": [
+        {
+          "src": "/pwa-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Watch T.E.A.R.S. Channel TV",
       "short_name": "TEARS TV",
       "description": "Watch Detroit Live Community News & 70/30 Cinema OTT",
       "url": "/?view=tv",
-      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "Listen to TEA Radio Network",
-      "short_name": "TEA Radio",
-      "description": "Detroit Motown Soul, Jazz & Community Voices",
-      "url": "/?view=radio",
-      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "My Channel Broadcaster Studio",
-      "short_name": "My Channel",
-      "description": "Live Broadcaster Console & 70/30 Revenue Hub for Jeanell Detroit",
-      "url": "/?view=mychannel",
-      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "STEARSafe Mobility Portal",
-      "short_name": "STEARSafe",
-      "description": "Anti-Drunk, Anti-Sleepy, Zero-Fraud Safe Ride Booking",
-      "url": "/?view=mobility",
-      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "/pwa-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ],
   "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "/pwa-192x192.png",
       "sizes": "192x192",
@@ -59,6 +141,36 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/stearsafe-rider-portal.jpg",
+      "sizes": "1376x768",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "STEARSafe Rider Portal with Animated Trip Stepper and FICO Drive Score History"
+    },
+    {
+      "src": "/screenshots/stearsafe-ring-security.jpg",
+      "sizes": "1376x768",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "STEARSafe x Amazon Ring Dual-Camera Watch, Package Theft Claims and Safety Zones"
+    },
+    {
+      "src": "/screenshots/stearsafe-smart-tv.jpg",
+      "sizes": "1376x768",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "STEARSafe 10-Foot Smart TV and Alexa Voice Remote Mode"
+    },
+    {
+      "src": "/screenshots/stearsafe-mobile-rider.jpg",
+      "sizes": "768x1376",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "STEARSafe Mobile Rider Safety App with Live Trip Progress, Ring Watch and Silent SOS"
     }
   ]
 }

@@ -28,6 +28,8 @@ interface DriverPortalViewProps {
   onOpenTearsTv: () => void;
   onOpenTeaRadio: () => void;
   onOpenAppSuite: () => void;
+  onTriggerSOS?: () => void;
+  onOpenSmartEco?: () => void;
   speakText: (text: string) => void;
 }
 
@@ -50,6 +52,8 @@ export const DriverPortalView: React.FC<DriverPortalViewProps> = ({
   onOpenTearsTv,
   onOpenTeaRadio,
   onOpenAppSuite,
+  onTriggerSOS,
+  onOpenSmartEco,
   speakText
 }) => {
   const [isOnline, setIsOnline] = useState<boolean>(true);
@@ -147,33 +151,89 @@ export const DriverPortalView: React.FC<DriverPortalViewProps> = ({
             </div>
 
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-black text-white">Jeanell Detroit (Elite Pilot #104)</h2>
-                <span className="px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[10px] font-mono font-bold">
-                  5.0 ★ ELITE
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-bold text-white">Jeanell Detroit (Elite Pilot #104)</h2>
+                <span className="text-xs font-mono font-bold text-cyan-300">
+                  · 5.0 ★ Elite · Smart TV &amp; Voice Ready
                 </span>
               </div>
               <p className="text-xs text-neutral-400 mt-0.5">
-                Vehicle: 2024 Chevrolet Bolt EV • Plate: STR-SAFE • Shift: {activeShiftHours}
+                Vehicle: 2024 Chevrolet Bolt EV · Plate: STR-SAFE · Shift: {activeShiftHours}
               </p>
             </div>
           </div>
 
-          {/* Online / Offline Toggle Button */}
-          <div className="flex items-center gap-3">
+          {/* Online / Offline & Voice Remote Controls */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {onOpenSmartEco && (
+              <button
+                onClick={onOpenSmartEco}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-white/15 text-xs font-semibold text-cyan-300 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Tv className="w-4 h-4" />
+                <span>TV &amp; Alexa Remote</span>
+              </button>
+            )}
             <button
               onClick={handleToggleOnline}
-              className={`px-5 py-2.5 rounded-2xl font-black text-sm flex items-center gap-2 transition-all cursor-pointer shadow-lg active:scale-95 ${
+              className={`min-h-[44px] px-5 py-2.5 rounded-2xl font-bold text-sm flex items-center gap-2 transition-colors cursor-pointer active:scale-95 ${
                 isOnline
-                  ? 'bg-emerald-500 hover:bg-emerald-400 text-neutral-950 shadow-emerald-500/20'
+                  ? 'bg-emerald-500 hover:bg-emerald-400 text-neutral-950'
                   : 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border border-white/10'
               }`}
             >
               <Power className="w-4 h-4" />
-              <span>{isOnline ? 'ON DUTY (ONLINE)' : 'GO ONLINE'}</span>
+              <span>{isOnline ? 'On Duty (Online)' : 'Go Online'}</span>
             </button>
           </div>
 
+        </div>
+
+        {/* Hands-Free Driver Voice & Smart TV D-Pad Quick Actions */}
+        <div className="mt-4 pt-4 border-t border-white/10 flex flex-wrap items-center gap-2 relative z-10">
+          <span className="text-xs font-semibold text-neutral-400 mr-1">
+            Hands-Free Voice / D-Pad:
+          </span>
+          <button
+            onClick={handleToggleOnline}
+            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-neutral-950 hover:bg-neutral-900 border border-white/10 text-xs font-semibold text-neutral-200 cursor-pointer"
+          >
+            &ldquo;Alexa, {isOnline ? 'Go Offline' : 'Go Online'}&rdquo;
+          </button>
+          {incomingRequest && !activeTrip && (
+            <button
+              onClick={handleAcceptRide}
+              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-xs font-semibold text-cyan-200 cursor-pointer"
+            >
+              &ldquo;Alexa, Accept Next Ride&rdquo;
+            </button>
+          )}
+          {activeTrip && (
+            <button
+              onClick={handleCompleteActiveTrip}
+              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-semibold text-emerald-200 cursor-pointer"
+            >
+              &ldquo;Alexa, Complete Trip&rdquo;
+            </button>
+          )}
+          <button
+            onClick={() =>
+              speakText(
+                `Driver status: ${isOnline ? 'Online' : 'Offline'}. Today's earnings are $${todayEarnings.toFixed(
+                  2
+                )} across ${completedTrips} trips. Anti-drunk breathalyzer 0.00 percent clear and vigilance at ${antiSleepyScore} percent.`
+              )
+            }
+            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-neutral-950 hover:bg-neutral-900 border border-white/10 text-xs font-semibold text-neutral-200 cursor-pointer"
+          >
+            &ldquo;Alexa, Read Shift Status&rdquo;
+          </button>
+          <button
+            onClick={onOpenAppSuite}
+            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-neutral-950 hover:bg-neutral-900 border border-white/10 text-xs font-semibold text-neutral-200 cursor-pointer"
+          >
+            All 15 Apps
+          </button>
         </div>
 
         {/* 2. THREE CORE BILLBOARD PROMISES VERIFICATION BAR */}
@@ -296,16 +356,19 @@ export const DriverPortalView: React.FC<DriverPortalViewProps> = ({
           </button>
         </div>
       ) : incomingRequest ? (
-        <div className="bg-gradient-to-br from-[#121c33] via-neutral-900 to-[#0c1322] border-2 border-cyan-400 rounded-3xl p-5 sm:p-6 shadow-2xl relative animate-pulse">
+        <div className="bg-gradient-to-br from-[#121c33] via-neutral-900 to-[#0c1322] border-2 border-cyan-400 rounded-3xl p-5 sm:p-6 shadow-2xl relative">
           
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-bold border border-cyan-500/40">
-                NEW RIDE REQUEST
+              <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">
+                New Ride Request
               </span>
-              <span className="text-xs font-mono text-neutral-400">Auto-expires in {incomingRequest.timeLeft}s</span>
+              <span aria-hidden="true" className="text-neutral-600">·</span>
+              <span className="text-xs font-mono tabular-nums text-neutral-300">
+                Expires in {incomingRequest.timeLeft}s
+              </span>
             </div>
-            <div className="text-xl font-black text-emerald-400 font-mono">{incomingRequest.fare}</div>
+            <div className="text-xl font-bold font-mono tabular-nums text-emerald-400">{incomingRequest.fare}</div>
           </div>
 
           <div className="space-y-3 mb-5">
@@ -383,25 +446,31 @@ export const DriverPortalView: React.FC<DriverPortalViewProps> = ({
 
       </div>
 
-      {/* 5. IN-CABIN SAFETY RECORDER & SOS DISPATCH */}
-      <div className="p-4 rounded-3xl bg-red-950/30 border border-red-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
+      {/* 5. IN-CABIN SAFETY RECORDER & LIVE SOS DISPATCH */}
+      <div className="p-4 rounded-3xl bg-red-950/30 border border-red-500/35 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-red-500/20 text-red-400 flex items-center justify-center shrink-0">
-            <ShieldAlert className="w-6 h-6 animate-pulse" />
+            <ShieldAlert className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-xs font-bold text-white">Dual-Channel Safety & Emergency Recorder</div>
-            <p className="text-[11px] text-neutral-400">
-              Patented in-cabin emergency line directly connects to Detroit Police Transit division and dispatch.
+            <div className="text-sm font-bold text-white">In-Cabin Ring Car Cam &amp; Silent SOS Relay</div>
+            <p className="text-xs text-neutral-300">
+              Initiates 30-second silent audio capture, shares continuous live GPS, and notifies priority dispatch (313-510-3610).
             </p>
           </div>
         </div>
 
         <button
-          onClick={() => speakText("Emergency SOS test signal triggered. All audio and dash telemetry buffered.")}
-          className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-lg shadow-red-600/30 transition-all cursor-pointer active:scale-95 shrink-0"
+          onClick={() => {
+            if (onTriggerSOS) {
+              onTriggerSOS();
+            } else {
+              speakText("Emergency SOS signal triggered. Live GPS and silent cabin audio channel active.");
+            }
+          }}
+          className="min-h-[46px] px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-lg shadow-red-600/30 transition-colors cursor-pointer active:scale-95 shrink-0"
         >
-          TEST SOS DISPATCH
+          Trigger Live SOS Alert
         </button>
       </div>
 
