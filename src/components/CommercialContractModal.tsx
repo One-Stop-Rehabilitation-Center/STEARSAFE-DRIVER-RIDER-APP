@@ -92,7 +92,7 @@ export const CommercialContractModal: React.FC<CommercialContractModalProps> = (
           clauses: [
             'High-Value Asset Protection: Consoles, GPUs, Power Tools, & Building Materials',
             '4-Digit OTP PIN Delivery Confirmation: Customer must provide unique code before package handoff',
-            'Zero Account Fraud Guarantee backed by STEARSafe 3D Biometric FaceMatch',
+            'Zero Account Fraud Protection backed by Optional Stripe Identity & 4-Digit PIN',
             'Oversized Cargo Handling: Secure straps, weather-tight trunk/cargo bed protection',
             'Anti-Theft Serial Number Scan at store dispatch dock'
           ]
@@ -104,14 +104,14 @@ export const CommercialContractModal: React.FC<CommercialContractModalProps> = (
 
   const generatedContractText = `================================================================================
 MASTER COMMERCIAL DELIVERY & LOGISTICS SERVICE LEVEL AGREEMENT (SLA)
-STEARSAFE LOGISTICS NETWORK • DETROIT COMMERCIAL MOBILITY INITIATIVE
+STEARSAFE LLC • MICHIGAN LICENSED TNC & COMMERCIAL MOBILITY INITIATIVE
 ================================================================================
 
 PARTIES:
-1. LOGISTICS PROVIDER: STEARSafe Transportation & Safety Network, LLC
-   Detroit Headquarters: Woodward Ave, Detroit, MI 48226
-   Patented System: Voice-Controlled Hands-Free Dispatch & Zero-Fraud Verification
-   Contact: Jeanell Detroit (jeanelldetroit37@gmail.com)
+1. LOGISTICS PROVIDER: STEARSAFE LLC (State of Michigan Licensed TNC Operator)
+   Detroit Headquarters: Detroit, Michigan, USA
+   Platform: Hands-Free Dispatch, 4-Digit PIN Custody & Zero-Data-Sale Architecture
+   Contact: support@tearschannel.online · (313) 510-3610 · app.stearsafe.com
 
 2. COMMERCIAL MERCHANT: ${merchantName}
    Operations Department: ${merchantContact}
@@ -134,8 +134,9 @@ ${details.clauses.map((c, i) => `   2.${i + 1}. ${c}`).join('\n')}
    - Maximum Pickup Dispatch Latency: 15 minutes from order confirmation.
    - Guaranteed Delivery Window: ${slaTime} minutes from store dock release.
    - On-Time Fulfillment Target: ≥98.5% across all calendar months.
-   - Zero-Drunk & Zero-Fatigue Guarantee: All STEARSafe drivers are subject to 
-     0.00% BAC breathalyzer verification and acoustic fatigue eye-monitoring.
+   - Zero-Tolerance Sobriety & Fatigue Safety: All STEARSafe drivers comply with
+     0.00% BAC zero-tolerance rules, on-device 8-metric voice safety checks
+     (no voice recordings stored), and mandatory 2-hour rest breaks.
 
 4. RATE STRUCTURE & REVENUE ALLOCATION:
    - Base Delivery Fee: $${baseFee} per trip (includes first 3 miles).
@@ -145,17 +146,17 @@ ${details.clauses.map((c, i) => `   2.${i + 1}. ${c}`).join('\n')}
    - Billing Terms: Bi-weekly electronic ACH invoicing with Net-15 terms.
 
 5. VERIFICATION, FRAUD PREVENTION & PROOF OF DELIVERY:
-   - All drivers are verified with State-Issued Commercial Identification, 
-     3D Biometric FaceMatch, and background screening.
-   - Deliveries require GPS Geofenced Photographic Proof of Delivery (POD) and,
-     for high-value parcels, a 4-digit customer OTP PIN confirmation code.
-   - Merchant is protected against fraudulent chargebacks through STEARSafe's
-     patented Transaction Certainty architecture.
+   - All drivers complete background screening, Michigan PA 345 vehicle safety
+     compliance, and optional Stripe Identity verification (zero stored biometrics).
+   - Deliveries require GPS Geofenced Proof of Delivery (POD) and, for
+     high-value parcels, a 4-digit customer OTP PIN confirmation code.
+   - Customer delivery names and drop-off addresses in Food Safety Hub are
+     automatically wiped 24 hours after order completion.
 
 6. INSURANCE, INDEMNIFICATION & CARGO COVERAGE:
    - Commercial Automobile Liability: $1,000,000 Combined Single Limit.
    - Cargo & In-Transit Loss Protection: Up to $${insuranceCoverage} per shipment.
-   - Provider maintains active worker injury and statutory liability policies.
+   - Provider maintains active commercial TNC and statutory liability policies.
 
 7. TERMINATION & DISPUTE RESOLUTION:
    - Either party may terminate with 30 days written electronic notice.
@@ -164,10 +165,10 @@ ${details.clauses.map((c, i) => `   2.${i + 1}. ${c}`).join('\n')}
 --------------------------------------------------------------------------------
 EXECUTED BY DULY AUTHORIZED REPRESENTATIVES:
 
-FOR: STEARSafe Transportation & Safety Network, LLC
-Signature: /s/ Jeanell Detroit
-Name: Jeanell Detroit
-Title: Founder & Chief of Logistics Architecture
+FOR: STEARSAFE LLC
+Signature: /s/ Authorized Officer, STEARSAFE LLC
+Name: STEARSAFE LLC Operations
+Title: Michigan Licensed TNC Operator
 Date: ${new Date().toLocaleDateString()}
 
 FOR: ${merchantName}
@@ -473,9 +474,9 @@ Date: _________________________________________
                     <span>Present the 3 Advantages of STEARSafe</span>
                   </div>
                   <ul className="text-xs text-neutral-300 space-y-1.5 list-disc pl-4">
-                    <li><strong>Zero Account Fraud:</strong> 3D Biometric FaceMatch stops stolen credit card delivery orders.</li>
+                    <li><strong>Zero Account Fraud:</strong> Optional Stripe Identity verification and 4-digit PIN custody stop fraudulent delivery orders with zero biometric storage.</li>
                     <li><strong>4-Digit OTP PIN:</strong> Driver cannot complete order without recipient's secret PIN.</li>
-                    <li><strong>Sober Drivers (0.00% BAC):</strong> Certified safety and no damaged cargo.</li>
+                    <li><strong>Sober Drivers (0.00% BAC):</strong> Michigan Licensed TNC safety standards and zero-tolerance policy.</li>
                   </ul>
                 </div>
 
@@ -486,7 +487,7 @@ Date: _________________________________________
                     <span>Required Business Documentation</span>
                   </div>
                   <ul className="text-xs text-neutral-300 space-y-1 list-disc pl-4">
-                    <li>IRS Form W-9 (STEARSafe Transportation LLC EIN)</li>
+                    <li>IRS Form W-9 (STEARSAFE LLC EIN)</li>
                     <li>Certificate of Insurance (COI) naming merchant as Additional Insured ($1M auto liability)</li>
                     <li>Direct Deposit ACH Authorization Form for weekly payouts</li>
                   </ul>
@@ -531,7 +532,7 @@ Date: _________________________________________
                   <p className="text-[11px] text-neutral-400">
                     Runs on store iPads/tablets at Home Depot Pro Desk or restaurant counters. Stores tap "Ready for Pickup", print bag labels, and set package weight.
                   </p>
-                  <div className="text-[10px] font-mono text-cyan-400">URL: store.stearsafe.com</div>
+                  <div className="text-[10px] font-mono text-cyan-400">URL: app.stearsafe.com/?view=ring</div>
                 </div>
 
                 {/* PWA 2 */}
@@ -541,7 +542,7 @@ Date: _________________________________________
                   <p className="text-[11px] text-neutral-400">
                     Runs hands-free on driver phones. Alerts drivers to nearby store pickups, guides them with turn-by-turn navigation, and captures POD photo + OTP PIN.
                   </p>
-                  <div className="text-[10px] font-mono text-cyan-400">URL: driver.stearsafe.com</div>
+                  <div className="text-[10px] font-mono text-cyan-400">URL: app.stearsafe.com/?view=driver</div>
                 </div>
 
                 {/* PWA 3 */}
@@ -551,7 +552,7 @@ Date: _________________________________________
                   <p className="text-[11px] text-neutral-400">
                     Sent via SMS text link to the customer. No app download required! Live map tracking shows the driver approaching with their order and displays the 4-digit OTP PIN.
                   </p>
-                  <div className="text-[10px] font-mono text-cyan-400">URL: track.stearsafe.com</div>
+                  <div className="text-[10px] font-mono text-cyan-400">URL: app.stearsafe.com/?view=mobility</div>
                 </div>
 
               </div>

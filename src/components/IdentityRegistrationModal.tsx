@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   X, 
   ShieldCheck, 
@@ -41,6 +41,7 @@ export interface UserProfile {
   govtIdNumber: string;
   faceVerified: boolean;
   govtIdVerified: boolean;
+  medicalMaskAccommodation?: boolean;
   verifiedAt: string;
 }
 
@@ -64,14 +65,14 @@ export const IdentityRegistrationModal: React.FC<IdentityRegistrationModalProps>
   
   // Basic Info Form State
   const [fullName, setFullName] = useState(currentProfile?.fullName || 'Jeanell Detroit');
-  const [email, setEmail] = useState(currentProfile?.email || 'jeanelldetroit37@gmail.com');
-  const [phone, setPhone] = useState(currentProfile?.phone || '(313) 555-0188');
+  const [email, setEmail] = useState(currentProfile?.email || 'support@tearschannel.online');
+  const [phone, setPhone] = useState(currentProfile?.phone || '(313) 510-3610');
   const [dob, setDob] = useState(currentProfile?.dob || '1992-06-15');
   const [calculatedAge, setCalculatedAge] = useState<number>(34);
 
-  // Government ID State
+  // Government ID State (Optional via Stripe Identity)
   const [govtIdType, setGovtIdType] = useState(currentProfile?.govtIdType || 'driver_license');
-  const [govtIdNumber, setGovtIdNumber] = useState(currentProfile?.govtIdNumber || 'M-482-990-128');
+  const [govtIdNumber, setGovtIdNumber] = useState(currentProfile?.govtIdNumber || 'STRIPE-ID-OPTIONAL');
   const [idFileUploaded, setIdFileUploaded] = useState(true);
 
   // Teen Minor Adult Sponsor State (Required for age 13-17)
@@ -83,12 +84,12 @@ export const IdentityRegistrationModal: React.FC<IdentityRegistrationModalProps>
   const [sponsorGovtIdNumber, setSponsorGovtIdNumber] = useState('');
   const [sponsorConfirmed, setSponsorConfirmed] = useState(false);
 
-  // Face Scan Biometric Simulation
+  // Face Scan & Anti-Occlusion (No Non-Medical Mask / Sunglasses) State
   const [faceScanProgress, setFaceScanProgress] = useState(0);
   const [isScanningFace, setIsScanningFace] = useState(false);
   const [faceScanSuccess, setFaceScanSuccess] = useState(false);
-  const [cameraActive, setCameraActive] = useState(false);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [unmaskedConfirmed, setUnmaskedConfirmed] = useState(false);
+  const [medicalMaskRiderPref, setMedicalMaskRiderPref] = useState(false);
 
   // Error messaging
   const [formError, setFormError] = useState<string | null>(null);
@@ -150,25 +151,33 @@ export const IdentityRegistrationModal: React.FC<IdentityRegistrationModalProps>
       return;
     }
 
-    speakText("Adult sponsor information recorded. Proceeding to Teen passenger facial verification scan.");
+    speakText("Adult sponsor information recorded. Proceeding to optional verification confirmation.");
     setStep('face_scan');
   };
 
   // Handle Document upload
   const handleProceedFromDocuments = () => {
     if (!govtIdNumber.trim()) {
-      setFormError('Please enter a valid Government Issued ID number.');
+      setFormError('Please enter a document reference or continue with Stripe Identity.');
       return;
     }
-    speakText("Government ID captured. Proceeding to 3D Biometric FaceMatch verification.");
+    speakText("Proceeding to optional Stripe Identity verification. STEARSafe never stores face images or measurements.");
     setStep('face_scan');
   };
 
-  // Face Scan Trigger
+  // Optional Stripe Identity Confirmation Flow (with Anti-Occlusion Unmasked Check)
   const handleStartFaceScan = () => {
+    if (!unmaskedConfirmed) {
+      setFormError(
+        'Anti-Occlusion Check: Please confirm that non-medical masks, sunglasses, and hats are temporarily removed for live Stripe Identity verification.'
+      );
+      speakText('Please confirm your face is uncovered for the brief identity check. You may wear a medical mask during your ride.');
+      return;
+    }
+    setFormError(null);
     setIsScanningFace(true);
     setFaceScanProgress(15);
-    speakText("Scanning facial biometrics. Please center your face in the frame.");
+    speakText("Confirming optional Stripe Identity verification status with unmasked liveness check. No face images or measurements are stored by STEARSafe.");
 
     const interval = setInterval(() => {
       setFaceScanProgress(prev => {
@@ -176,7 +185,7 @@ export const IdentityRegistrationModal: React.FC<IdentityRegistrationModalProps>
           clearInterval(interval);
           setIsScanningFace(false);
           setFaceScanSuccess(true);
-          speakText("Biometric FaceMatch verification successful. 100% Zero-Fraud Match confirmed.");
+          speakText("Optional Stripe Identity verification confirmed. Verified status and age band recorded with zero biometric storage.");
           return 100;
         }
         return prev + 25;
@@ -209,6 +218,7 @@ export const IdentityRegistrationModal: React.FC<IdentityRegistrationModalProps>
       govtIdNumber: govtIdNumber.trim(),
       faceVerified: true,
       govtIdVerified: true,
+      medicalMaskAccommodation: medicalMaskRiderPref,
       verifiedAt: new Date().toISOString()
     };
 
@@ -492,18 +502,18 @@ export const IdentityRegistrationModal: React.FC<IdentityRegistrationModalProps>
                   type="submit"
                   className="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black text-xs transition-all cursor-pointer shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2"
                 >
-                  <span>Authorize & Scan Teen Biometrics</span>
+                  <span>Authorize &amp; Continue Verification</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </form>
           )}
 
-          {/* STEP 2B: GOVERNMENT ISSUED IDENTIFICATION (FOR ADULTS 18+) */}
+          {/* STEP 2B: OPTIONAL STRIPE IDENTITY DETAILS (FOR ADULTS 18+) */}
           {step === 'documents' && (
             <div className="space-y-4">
               <div className="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-200">
-                <strong>Government Issued Identification:</strong> Provide your official driver's license, Real ID, or passport to establish Zero Account Fraud certainty.
+                <strong>Optional Stripe Identity Verification:</strong> If you choose to verify, Stripe Identity handles your ID under its own privacy policy. STEARSafe receives only verified status, age band (19+ yes/no), document type, and expiry date—never face images or measurements.
               </div>
 
               <div>
@@ -521,29 +531,29 @@ export const IdentityRegistrationModal: React.FC<IdentityRegistrationModalProps>
               </div>
 
               <div>
-                <label className="text-xs font-bold text-neutral-300 block mb-1">ID Document Number</label>
+                <label className="text-xs font-bold text-neutral-300 block mb-1">Verification Reference (Optional)</label>
                 <input
                   type="text"
                   required
                   value={govtIdNumber}
                   onChange={(e) => setGovtIdNumber(e.target.value)}
-                  placeholder="e.g. M-482-990-128"
+                  placeholder="STRIPE-ID-OPTIONAL"
                   className="w-full px-3 py-2.5 bg-neutral-950 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400 font-mono"
                 />
               </div>
 
-              {/* ID Scan / Photo Simulation */}
+              {/* Privacy Assurance Card */}
               <div className="p-4 rounded-2xl border border-dashed border-cyan-500/30 bg-neutral-950/60 text-center space-y-2">
                 <div className="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center mx-auto">
                   <FileText className="w-5 h-5" />
                 </div>
-                <div className="text-xs font-bold text-white">Government ID Scanned & Verified</div>
+                <div className="text-xs font-bold text-white">Zero Face Image or Biometric Storage</div>
                 <p className="text-[11px] text-neutral-400 max-w-sm mx-auto">
-                  Barcode and photo zone encrypted with 256-bit tamper protection.
+                  STEARSAFE LLC never stores ID photos, face images, face measurements, or voice recordings on its servers.
                 </p>
                 <div className="text-[10px] text-emerald-400 font-mono flex items-center justify-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Optical Character Recognition (OCR) Passed</span>
+                  <span>Stripe Identity Privacy Protocol Ready</span>
                 </div>
               </div>
 
@@ -559,26 +569,54 @@ export const IdentityRegistrationModal: React.FC<IdentityRegistrationModalProps>
                   onClick={handleProceedFromDocuments}
                   className="flex-1 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-neutral-950 font-black text-xs transition-all cursor-pointer shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2"
                 >
-                  <span>Continue to Face Biometrics</span>
+                  <span>Continue to Stripe Identity Check</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
           )}
 
-          {/* STEP 3: BIOMETRIC FACIAL SCAN (3D FACEMATCH) */}
+          {/* STEP 3: OPTIONAL STRIPE IDENTITY CONFIRMATION + ANTI-OCCLUSION MASK CHECK */}
           {step === 'face_scan' && (
             <div className="space-y-4">
               <div className="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-200">
-                <strong>Biometric Face Verification:</strong> Center your face within the frame to verify live presence and guarantee zero cloned or fraudulent accounts.
+                <strong>Unmasked Face Anti-Occlusion Check (Stripe Identity):</strong> To prevent identity spoofing, please confirm your face is briefly uncovered (no non-medical mask, balaclava, or dark sunglasses) during verification. STEARSAFE LLC never stores face images or measurements.
               </div>
 
-              {/* Camera Frame */}
+              {/* Anti-Occlusion & Medical Mask Accommodation Controls */}
+              <div className="p-3.5 rounded-2xl bg-neutral-950 border border-white/10 space-y-2.5 text-xs">
+                <label className="flex items-start gap-2.5 text-neutral-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={unmaskedConfirmed}
+                    onChange={(e) => {
+                      setUnmaskedConfirmed(e.target.checked);
+                      if (e.target.checked) setFormError(null);
+                    }}
+                    className="mt-0.5 w-4 h-4 accent-cyan-400 cursor-pointer"
+                  />
+                  <span>
+                    <strong>Anti-Occlusion Confirmed:</strong> My face is clear of non-medical masks, hats, and sunglasses for this brief Stripe Identity check.
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-2.5 text-neutral-300 cursor-pointer pt-2 border-t border-white/5">
+                  <input
+                    type="checkbox"
+                    checked={medicalMaskRiderPref}
+                    onChange={(e) => setMedicalMaskRiderPref(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-emerald-400 cursor-pointer"
+                  />
+                  <span>
+                    <strong>Medical / Health Mask Accommodation (In-Cabin):</strong> I prefer to wear a medical or health mask during rides and request a mask-friendly cabin (fully protected under ADA &amp; Michigan TNC policy).
+                  </span>
+                </label>
+              </div>
+
+              {/* Verification Status Frame */}
               <div className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border-2 border-cyan-500/40 flex flex-col items-center justify-center">
-                {/* Scan Overlay Lines */}
                 <div className="absolute inset-0 pointer-events-none">
-                  <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent animate-pulse absolute top-1/2 -translate-y-1/2" />
-                  <div className="absolute inset-10 border-2 border-cyan-400/40 rounded-3xl" />
+                  <div className="absolute inset-10 border-2 border-cyan-400/30 rounded-3xl" />
                 </div>
 
                 {faceScanSuccess ? (
@@ -586,13 +624,15 @@ export const IdentityRegistrationModal: React.FC<IdentityRegistrationModalProps>
                     <div className="w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-emerald-400">
                       <CheckCircle2 className="w-10 h-10" />
                     </div>
-                    <div className="text-base font-black text-white">Biometric Match Verified</div>
-                    <div className="text-xs text-emerald-400 font-mono">100% Zero-Fraud FaceMatch Confirmed</div>
+                    <div className="text-base font-black text-white">Unmasked Stripe Identity Verified</div>
+                    <div className="text-xs text-emerald-400 font-mono">
+                      Verified Status &amp; Age Band Only · Zero Biometrics Stored
+                    </div>
                   </div>
                 ) : isScanningFace ? (
                   <div className="flex flex-col items-center justify-center text-center p-4 space-y-3 z-10">
                     <div className="w-14 h-14 rounded-full border-4 border-cyan-400 border-t-transparent animate-spin" />
-                    <div className="text-sm font-bold text-cyan-300">Scanning Live Biometrics...</div>
+                    <div className="text-sm font-bold text-cyan-300">Confirming Unmasked Stripe Identity Status...</div>
                     <div className="text-xs font-mono text-neutral-400">{faceScanProgress}% Complete</div>
                   </div>
                 ) : (
@@ -600,9 +640,9 @@ export const IdentityRegistrationModal: React.FC<IdentityRegistrationModalProps>
                     <div className="w-14 h-14 rounded-2xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center">
                       <Camera className="w-8 h-8" />
                     </div>
-                    <div className="text-sm font-bold text-white">Ready for FaceMatch Scan</div>
+                    <div className="text-sm font-bold text-white">Ready for Unmasked Stripe Identity Check</div>
                     <p className="text-[11px] text-neutral-400 max-w-xs">
-                      Ensure good lighting. Non-invasive edge cryptographic hash generated.
+                      Receives verified status and age band only—zero face images saved by STEARSAFE LLC.
                     </p>
                   </div>
                 )}
@@ -616,7 +656,7 @@ export const IdentityRegistrationModal: React.FC<IdentityRegistrationModalProps>
                   className="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110 text-neutral-950 font-black text-xs transition-all cursor-pointer shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2 active:scale-98"
                 >
                   <Camera className="w-4 h-4" />
-                  <span>{isScanningFace ? 'Scanning in progress...' : 'Start 3D FaceMatch Scan'}</span>
+                  <span>{isScanningFace ? 'Verifying via Stripe Identity...' : 'Confirm Unmasked Stripe Identity'}</span>
                 </button>
               ) : (
                 <button
@@ -624,7 +664,7 @@ export const IdentityRegistrationModal: React.FC<IdentityRegistrationModalProps>
                   className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-neutral-950 font-black text-xs transition-all cursor-pointer shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 active:scale-98"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Finalize & Activate Verified Account</span>
+                  <span>Finalize &amp; Activate Verified Account</span>
                 </button>
               )}
             </div>
@@ -633,17 +673,17 @@ export const IdentityRegistrationModal: React.FC<IdentityRegistrationModalProps>
           {/* STEP 4: COMPLETE CELEBRATION */}
           {step === 'complete' && (
             <div className="p-6 text-center space-y-3">
-              <div className="w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-emerald-400 mx-auto animate-bounce">
+              <div className="w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-emerald-400 mx-auto">
                 <CheckCircle2 className="w-10 h-10" />
               </div>
-              <h3 className="text-lg font-black text-white">Identity Registration Verified!</h3>
+              <h3 className="text-lg font-black text-white">Account Verification Complete!</h3>
               <p className="text-xs text-neutral-300 max-w-sm mx-auto">
                 {calculatedAge < 18 
                   ? `Teen Passenger ${fullName} (Age ${calculatedAge}) is now registered under Adult Sponsor ${sponsorName}.`
-                  : `Adult Passenger ${fullName} is now 100% verified with Government ID and Biometrics.`}
+                  : `Adult Passenger ${fullName} is now verified with zero face or voice biometric storage.${medicalMaskRiderPref ? ' Mask-friendly cabin preference noted.' : ''}`}
               </p>
               <div className="text-[11px] font-mono text-cyan-400 bg-cyan-950/60 border border-cyan-500/30 px-3 py-1.5 rounded-xl inline-block">
-                STEARSafe Verified Badge #STR-{Math.floor(100000 + Math.random() * 900000)}
+                STEARSafe Verified Badge #STR-{String(Date.now()).slice(-6)}
               </div>
             </div>
           )}

@@ -150,13 +150,18 @@ self.addEventListener('periodicsync', (event: Event) => {
   }
 });
 
-// Push Notifications Capability (Ride Arrival, Ring Curb/Package Alerts, Silent SOS)
+// Push Notifications Capability (Real-Time Ride Status, Driver Arrival, Ring Alerts, Silent SOS)
 self.addEventListener('push', (event: PushEvent) => {
   let payload: {
     title?: string;
     body?: string;
     url?: string;
     tag?: string;
+    eventType?: string;
+    requireInteraction?: boolean;
+    eta?: string;
+    driverName?: string;
+    vehicleModel?: string;
   } = {};
 
   if (event.data) {
@@ -167,35 +172,62 @@ self.addEventListener('push', (event: PushEvent) => {
     }
   }
 
-  const title = payload.title || 'S.T.E.A.R.S.afe™ Network Alert';
+  const title = payload.title || 'STEARSafe Ride Alert';
+  const body =
+    payload.body ||
+    'Real-time STEARSafe ride status update is ready to view.';
+  const tag = payload.tag || `stearsafe-${payload.eventType || 'ride-update'}`;
+  const targetUrl = payload.url || '/?view=mobility';
+
   const options: NotificationOptions = {
-    body:
-      payload.body ||
-      'Verified STEARSafe × Amazon Ring safety update is ready to view.',
+    body,
     icon: '/pwa-192x192.png',
     badge: '/pwa-192x192.png',
-    tag: payload.tag || 'stearsafe-alert',
+    tag,
+    requireInteraction: Boolean(payload.requireInteraction),
     data: {
-      url: payload.url || '/?view=mobility',
+      url: targetUrl,
+      eventType: payload.eventType || 'ride_status',
+      receivedAt: new Date().toISOString(),
     },
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(title, options),
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+        for (const client of clients) {
+          client.postMessage({
+            type: 'STEARSAFE_PUSH_RECEIVED',
+            payload: {
+              title,
+              body,
+              tag,
+              eventType: payload.eventType || 'ride_status',
+              receivedAt: new Date().toISOString(),
+            },
+          });
+        }
+      }),
+    ])
+  );
 });
 
-// Notification Click: focus existing STEARSafe window or navigate directly to view
+// Notification Click: focus existing STEARSafe window or navigate directly to ride view
 self.addEventListener('notificationclick', (event: NotificationEvent) => {
   event.notification.close();
   const targetUrl =
-    (event.notification.data && typeof event.notification.data.url === 'string'
+    event.notification.data && typeof event.notification.data.url === 'string'
       ? event.notification.data.url
-      : '/?view=mobility');
+      : '/?view=mobility';
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (const client of windowClients) {
         if ('focus' in client) {
-          client.navigate(targetUrl).catch(() => {});
+          if ('navigate' in client && typeof client.navigate === 'function') {
+            client.navigate(targetUrl).catch(() => {});
+          }
           return client.focus();
         }
       }

@@ -3,12 +3,12 @@
     "apps": [],
     "details": [
       {
-        "appID": "TEAMID.com.stearsafe.rider.driver.portal",
+        "appID": "TEAMID.com.tearschannel.stearsafe",
         "paths": ["*"]
       }
     ]
   },
   "webcredentials": {
-    "apps": ["TEAMID.com.stearsafe.rider.driver.portal"]
+    "apps": ["TEAMID.com.tearschannel.stearsafe"]
   }
 }

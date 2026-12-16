@@ -53,7 +53,7 @@ export const MyChannelStudioView: React.FC<MyChannelStudioViewProps> = ({
   onSwitchToTv,
   onSwitchToRadio,
   speakText,
-  userEmail = 'jeanelldetroit37@gmail.com'
+  userEmail = 'support@tearschannel.online'
 }) => {
   // Broadcaster On-Air state
   const [isOnAir, setIsOnAir] = useState<boolean>(true);
@@ -97,14 +97,12 @@ export const MyChannelStudioView: React.FC<MyChannelStudioViewProps> = ({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
 
-  // Dynamic viewer fluctuation simulation
+  // Deterministic active-feed audience summary (no simulated random fluctuation)
   useEffect(() => {
     if (!isOnAir) return;
-    const interval = setInterval(() => {
-      setLiveViewers(prev => prev + Math.floor(Math.random() * 21) - 10);
-    }, 4000);
-    return () => clearInterval(interval);
-  }, [isOnAir]);
+    const activeFeeds = [simulcastTv, simulcastRadio, simulcastInCabin, simulcastRoku].filter(Boolean).length;
+    setLiveViewers(140 + activeFeeds * 55);
+  }, [isOnAir, simulcastTv, simulcastRadio, simulcastInCabin, simulcastRoku]);
 
   // Camera toggle handler
   const toggleCamera = async () => {
@@ -212,7 +210,7 @@ export const MyChannelStudioView: React.FC<MyChannelStudioViewProps> = ({
               </span>
             </div>
             <p className="text-xs text-neutral-300 mt-0.5">
-              Simulcasting 24/7 across T.E.A.R.S. Channel OTT, TEA Radio 107.1 FM, and in-cabin STEARSafe screens.
+              Simulcasting 24/7 across T.E.A.R.S. Channel OTT, TEA Radio 24/7 Online Stream, and in-cabin STEARSafe screens.
             </p>
           </div>
         </div>
@@ -529,7 +527,7 @@ export const MyChannelStudioView: React.FC<MyChannelStudioViewProps> = ({
               >
                 <Radio className="w-4 h-4 mb-1" />
                 <div className="text-xs font-bold">TEA Radio</div>
-                <div className="text-[10px] opacity-75">{simulcastRadio ? '● 107.1 FM Feed' : 'Muted'}</div>
+                <div className="text-[10px] opacity-75">{simulcastRadio ? '● 24/7 Online Stream' : 'Muted'}</div>
               </button>
 
               <button

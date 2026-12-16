@@ -37,17 +37,17 @@ interface RadioStation {
 const STATIONS: RadioStation[] = [
   {
     id: 'motown',
-    freq: '98.7 FM',
-    name: 'Detroit Soul & Motown Classics',
-    genre: 'Classic Soul / R&B',
-    currentTrack: 'Signed, Sealed, Delivered (I’m Yours)',
-    artist: 'Stevie Wonder • Tamla Motown',
+    freq: 'Stream 1 · 24/7 Online',
+    name: 'Detroit Indie Soul & Groove',
+    genre: 'Detroit Soul / R&B',
+    currentTrack: 'Detroit Evening Groove',
+    artist: 'T.E.A.R.S. Detroit Indie Collective',
     listeners: '42.8K Online',
-    description: 'The golden sound of Hitsville U.S.A. streaming 24/7 across Detroit and in every STEARSafe cabin.'
+    description: 'Original independent Detroit soul and community radio streaming 24/7 in every STEARSafe cabin.'
   },
   {
     id: 'jazz',
-    freq: '104.3 FM',
+    freq: 'Stream 2 · 24/7 Online',
     name: 'STEARSafe Late Night Jazz Lounge',
     genre: 'Smooth Jazz / Neo-Soul',
     currentTrack: 'Woodward Avenue Midnight Cruise',
@@ -57,7 +57,7 @@ const STATIONS: RadioStation[] = [
   },
   {
     id: 'gospel',
-    freq: '92.5 FM',
+    freq: 'Stream 3 · 24/7 Online',
     name: 'Sunday Morning Detroit Inspiration',
     genre: 'Gospel & Spiritual Soul',
     currentTrack: 'Going Up Yonder',
@@ -67,7 +67,7 @@ const STATIONS: RadioStation[] = [
   },
   {
     id: 'talk',
-    freq: '107.1 FM',
+    freq: 'Stream 4 · 24/7 Online',
     name: 'Community Voices & Safety Radar',
     genre: 'Live Talk & Traffic',
     currentTrack: 'Detroit Mobility & Anti-Drunk Driver Townhall',

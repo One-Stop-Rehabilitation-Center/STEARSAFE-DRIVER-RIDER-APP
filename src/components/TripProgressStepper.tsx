@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { MapPin, Car, Flag, CheckCircle2, Clock, Video } from 'lucide-react';
+import { DriverSafetyBadge } from './DriverSafetyBadge';
 
 interface TripProgressStepperProps {
   pickup: string;
   destination: string;
   eta: string;
   driverName: string;
+  driverState?: string;
+  driverZipLast3?: string;
   onCompleteTrip?: () => void;
 }
 
@@ -14,6 +17,8 @@ export const TripProgressStepper: React.FC<TripProgressStepperProps> = ({
   destination,
   eta,
   driverName,
+  driverState = 'MI',
+  driverZipLast3 = '201',
   onCompleteTrip,
 }) => {
   const [transitProgress, setTransitProgress] = useState<number>(28);
@@ -40,14 +45,19 @@ export const TripProgressStepper: React.FC<TripProgressStepperProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h3 className="text-base sm:text-lg font-bold text-white">Live Trip Progress</h3>
-          <p className="text-xs text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span>Pilot {driverName}</span>
+          <div className="text-xs text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
+            <span>Driver:</span>
+            <DriverSafetyBadge
+              driverName={driverName}
+              stateCode={driverState}
+              zipLast3={driverZipLast3}
+            />
             <span aria-hidden="true">·</span>
             <span className="text-blue-300 inline-flex items-center gap-1">
               <Video className="w-3.5 h-3.5 text-cyan-400" />
               <span>Ring In-Cabin + Curb Cam Watch</span>
             </span>
-          </p>
+          </div>
         </div>
         <div className="flex items-center gap-2 text-xs sm:text-sm font-mono tabular-nums text-cyan-300 font-semibold">
           <Clock className="w-4 h-4 text-cyan-400 shrink-0" />

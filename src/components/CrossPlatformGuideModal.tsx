@@ -26,11 +26,12 @@ export const CrossPlatformGuideModal: React.FC<CrossPlatformGuideModalProps> = (
 
   if (!isOpen) return null;
 
-  const DEV_URL = 'https://ais-dev-3u7bq5xl4hpn6mz6k6jmej-401364820245.us-west2.run.app';
-  const PREVIEW_URL = 'https://stearsaferiderdriverapp.com';
-  const PWABUILDER_DEV = `https://www.pwabuilder.com/reportcard?site=${DEV_URL}`;
+  const PROD_URL = 'https://app.stearsafe.com';
+  const DEV_URL = PROD_URL;
+  const PREVIEW_URL = PROD_URL;
+  const PWABUILDER_DEV = `https://www.pwabuilder.com/reportcard?site=${PROD_URL}`;
   const PWABUILDER_PRE = `https://www.pwabuilder.com/reportcard?site=${PREVIEW_URL}`;
-  const APP_ID = 'com.stearsafe.rider.driver.portal';
+  const APP_ID = 'com.tearschannel.stearsafe';
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
@@ -40,18 +41,18 @@ export const CrossPlatformGuideModal: React.FC<CrossPlatformGuideModalProps> = (
 
   const downloadManifestJson = () => {
     const data = {
-      id: APP_ID,
+      id: "/",
       name: "S.T.E.A.R.S.afe Rider & Driver Portal",
       short_name: "STEARSafe",
-      description: "Anti-Drunk Drivers, Anti-Sleepy Drivers, Zero Account Fraud Claims and Hands Free App. Join at STEARSAFE.COM with 24/7 T.E.A.R.S. Channel TV.",
+      description: "Michigan Licensed TNC Operator: Ring-verified safe rides, anti-theft delivery claims, 30s silent SOS alerts, FICO Drive Score history, and Smart TV Alexa voice control.",
       start_url: "/",
       scope: "/",
       display: "standalone",
-      orientation: "portrait-primary",
+      orientation: "any",
       theme_color: "#050811",
       background_color: "#050811",
-      lang: "en",
-      categories: ["navigation", "travel", "business", "lifestyle", "entertainment"],
+      lang: "en-US",
+      categories: ["navigation", "travel", "security", "entertainment", "music", "lifestyle"],
       icons: [
         { src: "/pwa-192x192.png", sizes: "192x192", type: "image/png", purpose: "any" },
         { src: "/pwa-512x512.png", sizes: "512x512", type: "image/png", purpose: "any" },
@@ -81,9 +82,9 @@ export const CrossPlatformGuideModal: React.FC<CrossPlatformGuideModalProps> = (
     a.click();
   };
 
-  const PRIVACY_URL = `${DEV_URL}/privacy.html`;
-  const TERMS_URL = `${DEV_URL}/terms.html`;
-  const ACCESSIBILITY_URL = `${DEV_URL}/accessibility.html`;
+  const PRIVACY_URL = 'https://stearsafe.com/privacy-policy';
+  const TERMS_URL = `${PROD_URL}/terms.html`;
+  const ACCESSIBILITY_URL = `${PROD_URL}/accessibility.html`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-3 sm:p-6 overflow-y-auto">

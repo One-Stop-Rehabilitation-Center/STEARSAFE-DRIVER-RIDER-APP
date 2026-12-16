@@ -35,7 +35,7 @@ const PROGRAM_SCHEDULE = [
     status: 'LIVE NOW',
     time: '12:00 PM - 1:00 PM EST',
     viewers: '24.8K Watching',
-    description: 'Live broadcast on zero-fraud rider safety, patented hands-free voice controls, and community economic empowerment across Detroit.'
+    description: 'Live broadcast on zero-fraud rider safety, Patent Pending (U.S. App. No. 19/767,352) hands-free voice controls, and community economic empowerment across Detroit.'
   },
   {
     channel: '1003',

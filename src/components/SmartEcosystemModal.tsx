@@ -161,7 +161,13 @@ export const SmartEcosystemModal: React.FC<SmartEcosystemModalProps> = ({
   // Listen for Ring OAuth popup postMessage completion
   useEffect(() => {
     const handleOAuthMessage = (event: MessageEvent) => {
-      if (!event.origin.endsWith('.run.app') && !event.origin.includes('localhost')) {
+      const isTrustedOrigin =
+        event.origin === window.location.origin ||
+        event.origin.endsWith('stearsafe.com') ||
+        event.origin.endsWith('stearsaferiderdriverapp.com') ||
+        event.origin.endsWith('.run.app') ||
+        event.origin.includes('localhost');
+      if (!isTrustedOrigin) {
         return;
       }
       if (event.data?.type === 'RING_OAUTH_SUCCESS') {
@@ -184,13 +190,14 @@ export const SmartEcosystemModal: React.FC<SmartEcosystemModalProps> = ({
 
   const PROD_BASE =
     ringStatus?.ringConsoleUrls.homepage ||
-    'https://stearsaferiderdriverapp.com';
+    'https://app.stearsafe.com';
 
   const SHORT_DESCRIPTION =
-    'Ring-verified safe rides, anti-theft delivery claims, SOS alerts & Smart TV.';
+    'Michigan Licensed TNC: Ring-verified safe rides, delivery security & Smart TV.';
 
-  const LONG_DESCRIPTION = `S.T.E.A.R.S.afe™ (Security, Transportation, Emergency Alert, & Road System) unites verified rideshare, Ring-verified package delivery security, real-time visitor identification, Smart TV & Alexa voice control, and 24/7 community broadcasting into one all-ages safety platform—built from the ground up with Zero Local-Device Honeypot Storage.
+  const LONG_DESCRIPTION = `S.T.E.A.R.S.afe™ (Security, Transportation, Emergency Alert, & Road System) is a State of Michigan Licensed TNC Operator (LARA · PA 345 of 2016) uniting verified rideshare, Ring-verified package delivery security, real-time visitor identification, Smart TV & Alexa voice control, and 24/7 community broadcasting into one all-ages safety platform—built from the ground up with Zero Local-Device Honeypot Storage.
 
+• State of Michigan Licensed TNC Authority (PA 345 of 2016): Active commercial per-trip auto liability coverage, strict 0.00% BAC zero-tolerance enforcement, annual Michigan safety inspections for vehicles 5+ years old, and full ADA / NEMT non-discrimination compliance.
 • Dual-Layer Ring Camera Protection: Monitor active rides via In-Cabin Ring Car Cam relay and verify curb arrivals & porch drop-offs through Exterior Ring Doorbell and security cameras—zero local device video or PII database stored.
 • Ring Package Custody, Theft Alerts & STEARSafe Double-Check Claims: Instant Ring notifications on delivery or package pickup. Verify receipt in STEARSafe or Ring (or via Authorized Delegate PINs). Reporting theft or wrong-address delivery initiates an automated 3-point STEARSafe Double-Check claim with a tamper-evident Claim Verification Receipt.
 • Unified STEARSafe Network Notifications & Visitor ID: Proactive Ring En Route & Arrived alerts across Rides, STEARSafe Search, Deliveries, and Scheduled Appointments.
@@ -235,7 +242,7 @@ Support: support@tearschannel.online · (313) 510-3610`;
             },
             {
               name: 'PlayTeaRadioIntent',
-              samples: ['play tea radio', 'listen to tea radio detroit', 'tune to 98.7'],
+              samples: ['play tea radio', 'listen to tea radio detroit', 'play tea radio online'],
             },
             {
               name: 'TriggerEmergencySOSIntent',
@@ -1740,7 +1747,7 @@ Support: support@tearschannel.online · (313) 510-3610`;
 
                 <div className="p-4 rounded-2xl bg-neutral-950 border border-white/10 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-white">Short Description (79 chars)</span>
+                    <span className="text-xs font-bold text-white">Short Description (78 chars)</span>
                     <button
                       onClick={() => copyValue('short_desc', SHORT_DESCRIPTION, 'Short description copied.')}
                       className="min-h-[36px] px-3 py-1 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-xs font-semibold text-cyan-300 flex items-center gap-1.5 cursor-pointer"
@@ -1890,48 +1897,100 @@ Support: support@tearschannel.online · (313) 510-3610`;
                 </div>
               </div>
 
-              {/* Screenshot Previews */}
-              <div className="space-y-2.5">
-                <div className="text-xs font-bold uppercase tracking-wider text-neutral-400">
-                  Generated High-Resolution Store Screenshots (Wide 16:9 + Narrow 9:16 Mobile)
+              {/* Google Play & Apple App Store Submission Graphics */}
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                    Google Play &amp; Apple App Store Submission Graphics (Exact Opaque PNG Specs)
+                  </div>
+                  <a
+                    href="/feature-graphic.png"
+                    download="STEARSafe-Google-Play-Feature-Graphic-1024x500.png"
+                    className="min-h-[36px] px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-semibold text-emerald-300 inline-flex items-center gap-1.5"
+                  >
+                    <span>Download 1024&times;500 Feature Graphic</span>
+                  </a>
                 </div>
+
+                {/* Feature Graphic Preview */}
+                <div className="p-3 rounded-2xl bg-neutral-950 border border-emerald-500/25 space-y-2">
+                  <img
+                    src="/feature-graphic.png"
+                    alt="STEARSafe Google Play Feature Graphic 1024x500"
+                    className="w-full max-h-44 object-contain rounded-xl border border-white/10 bg-[#050811]"
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-white">
+                      Google Play Feature Graphic (1024&times;500 PNG &middot; Zero Third-Party Logos)
+                    </span>
+                    <button
+                      onClick={() => copyValue('ss_fg', `${PROD_BASE}/feature-graphic.png`)}
+                      className="min-h-[36px] px-3 py-1 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-[11px] font-semibold text-cyan-300 flex items-center gap-1 cursor-pointer"
+                    >
+                      {copiedKey === 'ss_fg' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiedKey === 'ss_fg' ? 'Copied URL' : 'Copy URL'}</span>
+                    </button>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   {[
                     {
-                      key: 'ss_rider',
-                      label: 'Rider Portal (Wide)',
-                      path: '/screenshots/stearsafe-rider-portal.jpg',
+                      key: 'ss_phone1',
+                      label: '1. Rider & 4-Digit PIN',
+                      playPath: '/screenshots/play-phone-1-rider-pin.png',
+                      applePath: '/screenshots/apple-iphone-67-1-rider-pin.png',
+                      playLabel: 'Play 1080×1920',
+                      appleLabel: 'iPhone 1290×2796',
                     },
                     {
-                      key: 'ss_ring',
-                      label: 'Ring Dual-Cam (Wide)',
-                      path: '/screenshots/stearsafe-ring-security.jpg',
+                      key: 'ss_phone2',
+                      label: '2. Driver Safety Cockpit',
+                      playPath: '/screenshots/play-phone-2-driver-cockpit.png',
+                      applePath: '/screenshots/apple-iphone-67-2-driver-cockpit.png',
+                      playLabel: 'Play 1080×1920',
+                      appleLabel: 'iPhone 1290×2796',
                     },
                     {
-                      key: 'ss_tv',
-                      label: 'Smart TV Mode (Wide)',
-                      path: '/screenshots/stearsafe-smart-tv.jpg',
+                      key: 'ss_phone3',
+                      label: '3. Safety Shield & SOS',
+                      playPath: '/screenshots/play-phone-3-safety-shield.png',
+                      applePath: '/screenshots/apple-iphone-67-3-safety-shield.png',
+                      playLabel: 'Play 1080×1920',
+                      appleLabel: 'iPhone 1290×2796',
                     },
                     {
-                      key: 'ss_mobile',
-                      label: 'Mobile Safety (Narrow)',
-                      path: '/screenshots/stearsafe-mobile-rider.jpg',
+                      key: 'ss_tablet',
+                      label: '4. Tablet / iPad Pro',
+                      playPath: '/screenshots/play-tablet-10in-dashboard.png',
+                      applePath: '/screenshots/apple-ipad-129-dashboard.png',
+                      playLabel: 'Play 1920×1080',
+                      appleLabel: 'iPad 2732×2048',
                     },
                   ].map((shot) => (
                     <div key={shot.key} className="p-2.5 rounded-2xl bg-neutral-950 border border-white/10 space-y-2">
                       <img
-                        src={shot.path}
+                        src={shot.playPath}
                         alt={shot.label}
-                        className="w-full h-24 object-cover rounded-xl border border-white/10"
+                        className="w-full h-32 object-contain rounded-xl border border-white/10 bg-[#050811]"
                       />
                       <div className="text-xs font-semibold text-white truncate">{shot.label}</div>
-                      <button
-                        onClick={() => copyValue(shot.key, `${PROD_BASE}${shot.path}`)}
-                        className="w-full min-h-[36px] px-2.5 py-1 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-[11px] font-semibold text-cyan-300 flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        {copiedKey === shot.key ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                        <span>{copiedKey === shot.key ? 'Copied URL' : 'Copy Screenshot URL'}</span>
-                      </button>
+                      <div className="flex flex-col gap-1.5">
+                        <a
+                          href={shot.playPath}
+                          download
+                          className="w-full min-h-[34px] px-2 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-[11px] font-semibold text-cyan-200 flex items-center justify-center"
+                        >
+                          Download {shot.playLabel}
+                        </a>
+                        <a
+                          href={shot.applePath}
+                          download
+                          className="w-full min-h-[34px] px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] font-semibold text-emerald-200 flex items-center justify-center"
+                        >
+                          Download {shot.appleLabel}
+                        </a>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1946,10 +2005,11 @@ Support: support@tearschannel.online · (313) 510-3610`;
                   { key: 'kit_offline', label: 'Offline Fallback Safety Page', url: `${PROD_BASE}/offline.html` },
                   { key: 'kit_press', label: 'Public Press & Media Kit', url: `${PROD_BASE}/press-kit.html` },
                   { key: 'kit_icon_512', label: 'Store App Icon (512×512 PNG)', url: `${PROD_BASE}/play-store-icon.png` },
-                  { key: 'kit_logo', label: 'Brand Logo (512×512 PNG)', url: `${PROD_BASE}/tears-logo-512.png` },
+                  { key: 'kit_logo', label: 'STEARSafe Brand Logo (512×512 PNG)', url: `${PROD_BASE}/stearsafe-logo-512.png` },
                   { key: 'kit_mask', label: 'Maskable Icon (512×512 PNG)', url: `${PROD_BASE}/pwa-maskable-512x512.png` },
                   { key: 'kit_apple', label: 'Apple Touch / TV Icon (180×180 PNG)', url: `${PROD_BASE}/apple-touch-icon.png` },
                   { key: 'kit_feat', label: 'Feature Graphic Banner (1024×500 PNG)', url: `${PROD_BASE}/feature-graphic.png` },
+                  { key: 'kit_tnc', label: 'Michigan TNC Compliance Status API', url: `${PROD_BASE}/api/tnc/status` },
                   { key: 'kit_alexa_wh', label: 'Alexa Skill Live Webhook', url: `${PROD_BASE}/api/alexa/webhook` },
                 ].map((asset) => (
                   <div key={asset.key} className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">

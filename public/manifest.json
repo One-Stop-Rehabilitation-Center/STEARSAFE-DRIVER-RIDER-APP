@@ -2,7 +2,7 @@
   "id": "/",
   "name": "S.T.E.A.R.S.afe Rider & Driver Portal",
   "short_name": "STEARSafe",
-  "description": "Ring-verified safe rides, anti-theft delivery claims, 30s silent SOS alerts, FICO Drive Score history, and Smart TV Alexa voice control.",
+  "description": "Michigan Licensed TNC Operator: Ring-verified safe rides, anti-theft delivery claims, 30s silent SOS alerts, FICO Drive Score history, and Smart TV Alexa voice control.",
   "start_url": "/",
   "scope": "/",
   "dir": "ltr",
@@ -28,8 +28,13 @@
   "prefer_related_applications": false,
   "related_applications": [
     {
+      "platform": "play",
+      "id": "com.tearschannel.stearsafe",
+      "url": "https://play.google.com/store/apps/details?id=com.tearschannel.stearsafe"
+    },
+    {
       "platform": "webapp",
-      "url": "https://stearsaferiderdriverapp.com/manifest.json"
+      "url": "https://app.stearsafe.com/manifest.json"
     }
   ],
   "launch_handler": {
@@ -149,14 +154,14 @@
       "sizes": "1376x768",
       "type": "image/jpeg",
       "form_factor": "wide",
-      "label": "STEARSafe Rider Portal with Animated Trip Stepper and FICO Drive Score History"
+      "label": "STEARSafe Michigan Licensed TNC Rider Portal with 4-Digit Pickup PIN and FICO Drive Score"
     },
     {
       "src": "/screenshots/stearsafe-ring-security.jpg",
       "sizes": "1376x768",
       "type": "image/jpeg",
       "form_factor": "wide",
-      "label": "STEARSafe x Amazon Ring Dual-Camera Watch, Package Theft Claims and Safety Zones"
+      "label": "STEARSafe x Amazon Ring Curb Arrival Watch, Package Claims and Safety Zones"
     },
     {
       "src": "/screenshots/stearsafe-smart-tv.jpg",
@@ -166,11 +171,25 @@
       "label": "STEARSafe 10-Foot Smart TV and Alexa Voice Remote Mode"
     },
     {
-      "src": "/screenshots/stearsafe-mobile-rider.jpg",
-      "sizes": "768x1376",
-      "type": "image/jpeg",
+      "src": "/screenshots/play-phone-1-rider-pin.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
       "form_factor": "narrow",
-      "label": "STEARSafe Mobile Rider Safety App with Live Trip Progress, Ring Watch and Silent SOS"
+      "label": "STEARSafe Rider Portal with Michigan Licensed TNC Status and 4-Digit Pickup PIN"
+    },
+    {
+      "src": "/screenshots/play-phone-2-driver-cockpit.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "STEARSafe Driver Cockpit with On-Device Voice Safety Check, 85% (5-Star) / 80% Driver Share and PA 345 Inspection"
+    },
+    {
+      "src": "/screenshots/play-phone-3-safety-shield.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "STEARSafe Safety Shield with Ride Check-Ins, On-Device Safe Word and Silent SOS"
     }
   ]
 }

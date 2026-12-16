@@ -10,6 +10,11 @@ export interface TripHistoryItem {
   dateIso: string;
   formattedDate: string;
   driverName: string;
+  driverState?: string;
+  driverZipLast3?: string;
+  driverZoneCode?: string;
+  driverZoneColor?: string;
+  driverZoneColorHex?: string;
   vehicleModel: string;
   vehiclePlate: string;
   pickup: string;
@@ -25,6 +30,10 @@ export interface TripHistoryItem {
   handsFreeScore: number;
   bacVerified: boolean;
   ringVerificationStatus: RingVerificationStatus;
+  communityDiscountGroup?: string;
+  communityDiscountLabel?: string;
+  communityDiscountAmount?: number;
+  oneStopDonationCredit?: number;
 }
 
 export type RingChannel =

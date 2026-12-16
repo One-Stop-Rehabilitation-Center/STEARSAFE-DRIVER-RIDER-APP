@@ -47,7 +47,7 @@ const PROGRAM_SCHEDULE = [
     status: 'LIVE NOW',
     time: '12:00 PM - 1:00 PM EST',
     viewers: '24.8K Watching',
-    description: 'Live broadcast on zero-fraud rider safety, patented hands-free voice controls, and community economic empowerment across Detroit.'
+    description: 'Live broadcast on zero-fraud rider safety, Patent Pending (U.S. App. No. 19/767,352) hands-free voice controls, and community economic empowerment across Detroit.'
   },
   {
     channel: '1003',
@@ -482,7 +482,7 @@ export const TearsChannelModal: React.FC<TearsChannelModalProps> = ({ isOpen, on
                   <div className="p-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 space-y-2">
                     <div className="flex items-center gap-2 text-cyan-400 font-bold">
                       <ShieldCheck className="w-4 h-4" />
-                      <span>Patented STEARSafe Protection</span>
+                      <span>Patent Pending STEARSafe Protection (U.S. App. No. 19/767,352)</span>
                     </div>
                     <p className="text-neutral-400 leading-relaxed text-[11px]">
                       Live emergency driver-passenger communications are prioritized over all OTT media feeds in the event of an SOS or collision alert.
