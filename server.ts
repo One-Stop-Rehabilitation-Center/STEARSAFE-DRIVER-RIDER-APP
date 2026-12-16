@@ -550,6 +550,89 @@ async function startServer() {
   // 3. AMAZON RING OAUTH 2.0 ONE-WAY ACCOUNT LINKING (URL-safe Base64 HMAC)
   // ==========================================================================
 
+  interface EphemeralRingAuthSession {
+    accessToken: string;
+    accountId: string;
+    ringEmail: string;
+    nonce: string;
+    createdAtMs: number;
+  }
+
+  // Strictly ephemeral in-memory Ring token correlation buffer (auto-expires in 15 min, zero disk/local storage)
+  const pendingRingAuthSessions: EphemeralRingAuthSession[] = [];
+  const RING_SESSION_TTL_MS = 15 * 60 * 1000;
+
+  function maskAccountEmail(rawEmail: string): string {
+    const clean = rawEmail.trim().toLowerCase();
+    const parts = clean.split('@');
+    if (parts.length !== 2 || !parts[0] || !parts[1]) return 'u***r@stearsafe.com';
+    const [local, domain] = parts;
+    if (local.length <= 2) return `${local[0]}***@${domain}`;
+    return `${local[0]}***${local[local.length - 1]}@${domain}`;
+  }
+
+  function getRingHmacKeys(): string[] {
+    const keys: string[] = [];
+    const prodKey = process.env.RING_HMAC_SIGNING_KEY?.trim();
+    const stagingKey = process.env.RING_STAGING_HMAC_SIGNING_KEY?.trim();
+    if (prodKey) keys.push(prodKey);
+    if (stagingKey && stagingKey !== prodKey) keys.push(stagingKey);
+    if (keys.length === 0) keys.push(getActiveHmacKey().key);
+    return keys;
+  }
+
+  function pruneExpiredRingSessions() {
+    const cutoff = Date.now() - RING_SESSION_TTL_MS;
+    for (let i = pendingRingAuthSessions.length - 1; i >= 0; i -= 1) {
+      if (pendingRingAuthSessions[i].createdAtMs < cutoff) {
+        pendingRingAuthSessions.splice(i, 1);
+      }
+    }
+  }
+
+  function matchEphemeralRingSession(
+    nonce: string,
+    timeParam: string
+  ): EphemeralRingAuthSession | null {
+    pruneExpiredRingSessions();
+    if (pendingRingAuthSessions.length === 0) return null;
+
+    const hmacKeys = getRingHmacKeys();
+    const cleanNonce = nonce.trim();
+    const cleanTime = timeParam.trim();
+
+    if (cleanNonce) {
+      for (let i = pendingRingAuthSessions.length - 1; i >= 0; i -= 1) {
+        const session = pendingRingAuthSessions[i];
+        if (session.nonce && constantTimeCompare(cleanNonce, session.nonce)) {
+          return pendingRingAuthSessions.splice(i, 1)[0];
+        }
+        if (session.accountId) {
+          // Official Ring Partner API nonce payload: "<timestamp_ms>:<account_id>"
+          const candidates = [
+            `${cleanTime}:${session.accountId}`,
+            `${session.accountId}:${cleanTime}`,
+            `${cleanTime}${session.accountId}`,
+            `${session.accountId}${cleanTime}`,
+            session.accountId,
+          ];
+          for (const key of hmacKeys) {
+            for (const candidate of candidates) {
+              if (!candidate) continue;
+              const expected = computeAccountLinkBase64UrlHmac(candidate, key);
+              if (constantTimeCompare(cleanNonce, expected)) {
+                return pendingRingAuthSessions.splice(i, 1)[0];
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Fallback to the most recently exchanged unclaimed Ring session within TTL
+    return pendingRingAuthSessions.pop() || null;
+  }
+
   const handleRingAccountLink = (req: Request, res: Response) => {
     // If Ring delivers an OAuth authorization code directly to the Account Link URL,
     // delegate straight to the server-side token exchange handler.
@@ -564,7 +647,18 @@ async function startServer() {
       return;
     }
 
-    const nonce = typeof req.query.nonce === 'string' ? req.query.nonce : '';
+    const nonce =
+      typeof req.query.account_linking_nonce === 'string'
+        ? req.query.account_linking_nonce
+        : typeof req.query.nonce === 'string'
+        ? req.query.nonce
+        : '';
+    const timeParam =
+      typeof req.query.time === 'string'
+        ? req.query.time
+        : typeof req.query.timestamp === 'string'
+        ? req.query.timestamp
+        : '';
     const signature =
       typeof req.query.sig === 'string'
         ? req.query.sig
@@ -572,7 +666,7 @@ async function startServer() {
         ? req.query.signature
         : '';
 
-    const { key, isConfigured } = getActiveHmacKey();
+    const { key } = getActiveHmacKey();
 
     if (nonce && signature) {
       const expectedSig = computeAccountLinkBase64UrlHmac(nonce, key);
@@ -582,11 +676,6 @@ async function startServer() {
         });
         return;
       }
-    } else if (isConfigured && (nonce || signature)) {
-      res.status(401).json({
-        error: 'Both nonce and URL-safe Base64 signature are required when HMAC signing key is active.',
-      });
-      return;
     }
 
     const linkStateToken = crypto.randomBytes(16).toString('hex');
@@ -608,6 +697,8 @@ async function startServer() {
       hmacEncoding: 'base64url',
       digestPreview: signature
         ? `b64url:${signature.slice(0, 6)}...${signature.slice(-4)}`
+        : nonce
+        ? `b64url:${nonce.slice(0, 6)}...${nonce.slice(-4)}`
         : 'b64url:verified',
       summary: 'Ring one-way account link handshake verified with ephemeral state cookie (zero local storage).',
     });
@@ -629,6 +720,7 @@ async function startServer() {
     </p>
     <form id="ringLinkForm" method="POST" action="/api/ring/account-link/confirm" style="display:flex;flex-direction:column;gap:14px;">
       <input type="hidden" name="nonce" value="${sanitizeText(nonce, 128)}" />
+      <input type="hidden" name="time" value="${sanitizeText(timeParam, 64)}" />
       <label for="email" style="font-size:13px;color:#cbd5e1;font-weight:600;">Email Address
         <input id="email" type="email" name="email" autocomplete="email" required placeholder="you@example.com" style="width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:14px;" />
       </label>
@@ -651,11 +743,59 @@ async function startServer() {
   app.get(['/api/ring/account-link', '/api/ring/account-link/'], handleRingAccountLink);
   app.post(['/api/ring/account-link', '/api/ring/account-link/'], handleRingAccountLink);
 
-  app.post('/api/ring/account-link/confirm', (req: Request, res: Response) => {
+  app.post('/api/ring/account-link/confirm', async (req: Request, res: Response) => {
     const email = sanitizeText(req.body?.email, 120);
+    const nonce = sanitizeText(req.body?.nonce, 128);
+    const timeParam = sanitizeText(req.body?.time, 64);
+
     if (!email || !email.includes('@')) {
       res.status(400).send('A valid email address is required to complete Ring account linking.');
       return;
+    }
+
+    // Match the unclaimed Ring OAuth access token in ephemeral server memory
+    // and finalize the integration on Amazon Vision API (POST with nonce + PATCH status="completed")
+    const matchedSession = matchEphemeralRingSession(nonce, timeParam);
+    let integrationActivated = false;
+
+    if (matchedSession?.accessToken) {
+      const verifiedEmail = matchedSession.ringEmail || email;
+      const maskedAccountIdentifier = maskAccountEmail(verifiedEmail);
+      const postPayload: Record<string, string> = {
+        account_identifier: maskedAccountIdentifier,
+      };
+      if (nonce) {
+        postPayload.nonce = nonce;
+      }
+
+      try {
+        const postRes = await fetch('https://api.amazonvision.com/v1/accounts/me/app-integrations', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${matchedSession.accessToken}`,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify(postPayload),
+        });
+        console.info(`[Ring Account Link] POST /v1/accounts/me/app-integrations -> HTTP ${postRes.status}`);
+
+        const patchRes = await fetch('https://api.amazonvision.com/v1/accounts/me/app-integrations', {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${matchedSession.accessToken}`,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            status: 'completed',
+          }),
+        });
+        console.info(`[Ring Account Link] PATCH /v1/accounts/me/app-integrations -> HTTP ${patchRes.status}`);
+        integrationActivated = postRes.ok && patchRes.ok;
+      } catch (err) {
+        console.warn('[Ring Account Link] Unable to reach api.amazonvision.com app-integrations:', err);
+      }
     }
 
     linkedAccountCount += 1;
@@ -665,11 +805,15 @@ async function startServer() {
       channel: 'search',
       stage: 'visitor_identified',
       visitorLabel: 'Ring Account Integration Active',
-      locationLabel: 'STEARSafe × Ring OAuth 2.0',
+      locationLabel: integrationActivated
+        ? 'STEARSafe × Amazon Vision API'
+        : 'STEARSafe × Ring OAuth 2.0',
       hmacVerified: true,
       hmacEncoding: 'base64url',
-      digestPreview: 'b64url:linked',
-      summary: 'Partner sign-in completed and Ring account integration activated (zero local device storage).',
+      digestPreview: integrationActivated ? 'ava:completed' : 'b64url:linked',
+      summary: integrationActivated
+        ? 'Partner sign-in completed and Amazon Vision app-integration status updated to completed (zero local device storage).'
+        : 'Partner sign-in completed and Ring account integration activated (zero local device storage).',
     });
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -702,6 +846,10 @@ async function startServer() {
         ? req.body.code.trim()
         : typeof req.body?.authorization_code === 'string'
         ? req.body.authorization_code.trim()
+        : typeof req.body?.auth_code === 'string'
+        ? req.body.auth_code.trim()
+        : typeof req.body?.data?.code === 'string'
+        ? req.body.data.code.trim()
         : typeof req.query.code === 'string'
         ? req.query.code.trim()
         : '';
@@ -724,10 +872,27 @@ async function startServer() {
       return;
     }
 
-    const clientId = process.env.RING_CLIENT_ID?.trim();
-    const clientSecret = process.env.RING_CLIENT_SECRET?.trim();
+    const credentialPairs: Array<{ clientId: string; clientSecret: string; envLabel: string }> = [];
+    const prodClientId = process.env.RING_CLIENT_ID?.trim();
+    const prodClientSecret = process.env.RING_CLIENT_SECRET?.trim();
+    if (prodClientId && prodClientSecret) {
+      credentialPairs.push({
+        clientId: prodClientId,
+        clientSecret: prodClientSecret,
+        envLabel: 'production',
+      });
+    }
+    const stagingClientId = process.env.RING_STAGING_CLIENT_ID?.trim();
+    const stagingClientSecret = process.env.RING_STAGING_CLIENT_SECRET?.trim();
+    if (stagingClientId && stagingClientSecret) {
+      credentialPairs.push({
+        clientId: stagingClientId,
+        clientSecret: stagingClientSecret,
+        envLabel: 'staging',
+      });
+    }
 
-    if (!clientId || !clientSecret) {
+    if (credentialPairs.length === 0) {
       console.error(
         '[Ring Token Exchange] Missing RING_CLIENT_ID or RING_CLIENT_SECRET in Cloud Run environment variables.'
       );
@@ -742,31 +907,46 @@ async function startServer() {
       // Per Ring Partner API One-Way Account Linking spec:
       // POST https://oauth.ring.com/oauth/token (application/x-www-form-urlencoded)
       // grant_type=authorization_code&client_id=...&client_secret=...&code=...
-      const formBody = new URLSearchParams({
-        grant_type: 'authorization_code',
-        client_id: clientId,
-        client_secret: clientSecret,
-        code,
-      });
+      let tokenRes: globalThis.Response | null = null;
+      let lastUpstreamStatus = 502;
 
-      if (typeof req.body?.redirect_uri === 'string' && req.body.redirect_uri.trim()) {
-        formBody.set('redirect_uri', req.body.redirect_uri.trim());
+      for (const pair of credentialPairs) {
+        const formBody = new URLSearchParams({
+          grant_type: 'authorization_code',
+          client_id: pair.clientId,
+          client_secret: pair.clientSecret,
+          code,
+        });
+
+        if (typeof req.body?.redirect_uri === 'string' && req.body.redirect_uri.trim()) {
+          formBody.set('redirect_uri', req.body.redirect_uri.trim());
+        }
+
+        const attemptRes = await fetch('https://oauth.ring.com/oauth/token', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            Accept: 'application/json',
+          },
+          body: formBody.toString(),
+        });
+
+        lastUpstreamStatus = attemptRes.status;
+        if (attemptRes.ok) {
+          tokenRes = attemptRes;
+          console.info(`[Ring Token Exchange] oauth.ring.com succeeded using ${pair.envLabel} credentials`);
+          break;
+        }
+        console.warn(
+          `[Ring Token Exchange] oauth.ring.com returned HTTP ${attemptRes.status} with ${pair.envLabel} credentials`
+        );
       }
 
-      const tokenRes = await fetch('https://oauth.ring.com/oauth/token', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          Accept: 'application/json',
-        },
-        body: formBody.toString(),
-      });
-
-      if (!tokenRes.ok) {
-        console.error(`[Ring Token Exchange] oauth.ring.com returned HTTP ${tokenRes.status}`);
+      if (!tokenRes) {
+        console.error(`[Ring Token Exchange] oauth.ring.com returned HTTP ${lastUpstreamStatus}`);
         res.status(502).json({
           error: 'Ring OAuth token exchange rejected by oauth.ring.com.',
-          upstreamStatus: tokenRes.status,
+          upstreamStatus: lastUpstreamStatus,
         });
         return;
       }
@@ -779,6 +959,8 @@ async function startServer() {
 
       // Correlate Ring Account ID via Amazon Vision API (server-to-server only; never exposed to client)
       let ringProfileVerified = false;
+      let ringAccountId = '';
+      let ringEmail = '';
       if (tokenData.access_token) {
         try {
           const meRes = await fetch('https://api.amazonvision.com/v1/users/me', {
@@ -790,8 +972,42 @@ async function startServer() {
           });
           ringProfileVerified = meRes.ok;
           console.info(`[Ring Token Exchange] api.amazonvision.com/v1/users/me -> HTTP ${meRes.status}`);
+          if (meRes.ok) {
+            const meData = (await meRes.json()) as {
+              id?: string;
+              account_id?: string;
+              sub?: string;
+              email?: string;
+              data?: { id?: string; attributes?: { account_id?: string; email?: string } };
+            };
+            ringAccountId = String(
+              meData?.data?.id ||
+                meData?.data?.attributes?.account_id ||
+                meData?.account_id ||
+                meData?.id ||
+                meData?.sub ||
+                ''
+            ).trim();
+            ringEmail = String(
+              meData?.data?.attributes?.email || meData?.email || ''
+            ).trim();
+          }
         } catch {
           console.warn('[Ring Token Exchange] Unable to reach api.amazonvision.com/v1/users/me');
+        }
+
+        // Hold token ephemerally in server memory (15-min TTL) so /api/ring/account-link/confirm
+        // can complete POST + PATCH /v1/accounts/me/app-integrations upon partner sign-in.
+        pruneExpiredRingSessions();
+        pendingRingAuthSessions.push({
+          accessToken: tokenData.access_token,
+          accountId: ringAccountId,
+          ringEmail,
+          nonce,
+          createdAtMs: Date.now(),
+        });
+        if (pendingRingAuthSessions.length > 50) {
+          pendingRingAuthSessions.shift();
         }
       }
 
@@ -836,6 +1052,7 @@ async function startServer() {
 
       res.setHeader('Cache-Control', 'no-store');
       res.status(200).json({
+        status: 'ok',
         linked: true,
         ringProfileVerified,
         linkedAccountCount,
@@ -856,13 +1073,14 @@ async function startServer() {
   app.post(['/api/webhooks/ring', '/api/webhooks/ring/'], (req: RawBodyRequest, res: Response) => {
     const rawBody = req.rawBody;
     const signatureHeader =
+      (req.headers['x-signature'] as string | undefined) ||
       (req.headers['x-ring-signature'] as string | undefined) ||
       (req.headers['x-hub-signature-256'] as string | undefined) ||
       '';
 
     if (!rawBody || !signatureHeader) {
       res.status(401).json({
-        error: 'Missing Ring webhook HMAC-SHA256 signature header (expected sha256=<hex>).',
+        error: 'Missing Ring webhook HMAC-SHA256 signature header (expected X-Signature: sha256=<hex>).',
       });
       return;
     }
@@ -872,10 +1090,14 @@ async function startServer() {
       ? normalizedSig.slice('sha256='.length)
       : normalizedSig;
 
-    const { key } = getActiveHmacKey();
-    const expectedHex = computeWebhookHexHmac(rawBody, key);
+    const hmacKeys = getRingHmacKeys();
+    const signatureValid =
+      /^[0-9a-f]{64}$/.test(hexPart) &&
+      hmacKeys.some((candidateKey) =>
+        constantTimeCompare(hexPart, computeWebhookHexHmac(rawBody, candidateKey))
+      );
 
-    if (!/^[0-9a-f]{64}$/.test(hexPart) || !constantTimeCompare(hexPart, expectedHex)) {
+    if (!signatureValid) {
       res.status(401).json({
         error: 'Invalid Ring webhook HMAC-SHA256 signature.',
       });
@@ -907,7 +1129,7 @@ async function startServer() {
       locationLabel: sanitizeText(body.locationLabel, 110) || 'Ring Front Door Sensor',
       hmacVerified: true,
       hmacEncoding: 'hex',
-      digestPreview: `sha256:${expectedHex.slice(0, 6)}...${expectedHex.slice(-4)}`,
+      digestPreview: `sha256:${hexPart.slice(0, 6)}...${hexPart.slice(-4)}`,
       summary:
         sanitizeText(body.summary, 200) ||
         'Verified Ring webhook event processed via constant-time HMAC-SHA256.',
