@@ -16,6 +16,7 @@ import {
   RadioTower
 } from 'lucide-react';
 import { teaAudioEngine } from './audioEngine';
+import { TearsAdvertisingAndShoutouts } from './TearsAdvertisingAndShoutouts';
 
 interface TeaRadioViewProps {
   onSwitchToTv: () => void;
@@ -30,7 +31,7 @@ interface RadioStation {
   genre: string;
   currentTrack: string;
   artist: string;
-  listeners: string;
+  streamTag: string;
   description: string;
 }
 
@@ -42,7 +43,7 @@ const STATIONS: RadioStation[] = [
     genre: 'Detroit Soul / R&B',
     currentTrack: 'Detroit Evening Groove',
     artist: 'T.E.A.R.S. Detroit Indie Collective',
-    listeners: '42.8K Online',
+    streamTag: 'Online Stream',
     description: 'Original independent Detroit soul and community radio streaming 24/7 in every STEARSafe cabin.'
   },
   {
@@ -52,7 +53,7 @@ const STATIONS: RadioStation[] = [
     genre: 'Smooth Jazz / Neo-Soul',
     currentTrack: 'Woodward Avenue Midnight Cruise',
     artist: 'Detroit Jazz All-Stars',
-    listeners: '29.1K Online',
+    streamTag: 'Online Stream',
     description: 'Relaxing ambient grooves curated specifically for safe, stress-free road travel and night shifts.'
   },
   {
@@ -62,7 +63,7 @@ const STATIONS: RadioStation[] = [
     genre: 'Gospel & Spiritual Soul',
     currentTrack: 'Going Up Yonder',
     artist: 'Detroit Community Mass Choir',
-    listeners: '34.6K Online',
+    streamTag: 'Online Stream',
     description: 'Uplifting choir harmonies, community inspiration, and faith broadcasts across Wayne County.'
   },
   {
@@ -70,10 +71,10 @@ const STATIONS: RadioStation[] = [
     freq: 'Stream 4 · 24/7 Online',
     name: 'Community Voices & Safety Radar',
     genre: 'Live Talk & Traffic',
-    currentTrack: 'Detroit Mobility & Anti-Drunk Driver Townhall',
-    artist: 'Live Dispatch Studio with Jeanell',
-    listeners: '18.4K Online',
-    description: 'Real-time road weather alerts, transit policy discussions, and driver-passenger call-ins.'
+    currentTrack: 'Detroit Mobility & Road Safety Townhall',
+    artist: 'T.E.A.R.S. Detroit Studio',
+    streamTag: 'Online Stream',
+    description: 'Road weather updates, transit policy discussions, and community shout-outs.'
   }
 ];
 
@@ -83,7 +84,7 @@ export const TeaRadioView: React.FC<TeaRadioViewProps> = ({ onSwitchToTv, onOpen
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [currentStationIdx, setCurrentStationIdx] = useState<number>(0);
   const [activeEq, setActiveEq] = useState<'surround' | 'bass' | 'clarity' | 'night'>('surround');
-  const [likesCount, setLikesCount] = useState<number>(4128);
+  const [likesCount, setLikesCount] = useState<number>(0);
   const [callInRequested, setCallInRequested] = useState<boolean>(false);
 
   const activeStation = STATIONS[currentStationIdx];
@@ -151,7 +152,7 @@ export const TeaRadioView: React.FC<TeaRadioViewProps> = ({ onSwitchToTv, onOpen
               </span>
             </div>
             <p className="text-xs text-neutral-300 mt-0.5">
-              FCC-Compliant Digital Stream • 320kbps HD Audio • Detroit Woodward Ave Broadcast Studio
+              24/7 Digital Online Audio Stream • Detroit, MI Community Radio
             </p>
           </div>
         </div>
@@ -245,9 +246,9 @@ export const TeaRadioView: React.FC<TeaRadioViewProps> = ({ onSwitchToTv, onOpen
               </p>
 
               <div className="text-xs text-neutral-400 font-mono flex items-center justify-center gap-3 pt-2">
-                <span>Audio Engine: 320kbps Web Audio API</span>
+                <span>Web Audio Online Stream</span>
                 <span>•</span>
-                <span className="text-emerald-400">{activeStation.listeners}</span>
+                <span className="text-emerald-400">{activeStation.streamTag}</span>
               </div>
             </div>
 
@@ -323,7 +324,7 @@ export const TeaRadioView: React.FC<TeaRadioViewProps> = ({ onSwitchToTv, onOpen
                   <div className="overflow-hidden flex-1">
                     <div className="flex items-center justify-between text-[10px] font-mono mb-0.5">
                       <span className="text-orange-400 font-bold">{st.freq} • {st.genre}</span>
-                      <span className="text-neutral-500">{st.listeners}</span>
+                      <span className="text-neutral-500">{st.streamTag}</span>
                     </div>
                     <div className="text-xs font-bold text-white truncate">{st.name}</div>
                     <div className="text-[11px] text-neutral-400 truncate mt-0.5">{st.currentTrack}</div>
@@ -373,8 +374,8 @@ export const TeaRadioView: React.FC<TeaRadioViewProps> = ({ onSwitchToTv, onOpen
                 <PhoneCall className="w-5 h-5 animate-pulse" />
               </div>
               <div>
-                <div className="font-bold text-white">TEA Radio Request Line</div>
-                <div className="text-[11px] text-neutral-400">(313) 555-TEAR • Woodward Studio</div>
+                <div className="font-bold text-white">TEA Radio Requests &amp; Inquiries</div>
+                <div className="text-[11px] text-neutral-400">support@tearschannel.online • Free shout-outs below</div>
               </div>
             </div>
 
@@ -382,13 +383,16 @@ export const TeaRadioView: React.FC<TeaRadioViewProps> = ({ onSwitchToTv, onOpen
               onClick={() => setCallInRequested(!callInRequested)}
               className="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-neutral-950 font-bold text-xs transition-all cursor-pointer shrink-0"
             >
-              {callInRequested ? '✓ Submitted' : 'Request Track'}
+              {callInRequested ? '✓ Noted' : 'Request Track'}
             </button>
           </div>
 
         </div>
 
       </div>
+
+      {/* Price-Free T.E.A.R.S. Advertising Inquiry & Moderated Community Shout-Outs */}
+      <TearsAdvertisingAndShoutouts defaultChannel="radio" speakText={speakText} />
 
     </div>
   );

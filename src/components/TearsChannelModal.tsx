@@ -42,42 +42,42 @@ const PROGRAM_SCHEDULE = [
   {
     channel: '1002',
     name: 'Detroit Community Spotlight',
-    show: 'Mobility Innovation & Safe Streets Hour',
-    host: 'Hosted by Jeanell & STEARSafe Engineering Team',
-    status: 'LIVE NOW',
-    time: '12:00 PM - 1:00 PM EST',
-    viewers: '24.8K Watching',
-    description: 'Live broadcast on zero-fraud rider safety, Patent Pending (U.S. App. No. 19/767,352) hands-free voice controls, and community economic empowerment across Detroit.'
+    show: 'Mobility Innovation & Safe Streets',
+    host: 'T.E.A.R.S. Detroit Studio',
+    status: 'STREAMING',
+    time: 'Schedule coming soon',
+    viewers: 'Online OTT',
+    description: 'Community broadcasts on zero-fraud rider safety, Patent Pending (U.S. App. No. 19/767,352) hands-free voice controls, and Detroit entrepreneurship.'
   },
   {
     channel: '1003',
     name: 'STEARSafe Safety Radar',
-    show: 'Anti-Drunk & Anti-Sleepy Driver Townhall',
-    host: 'Live Dispatch & Vigilance Center',
-    status: 'AIRING',
-    time: '1:00 PM - 2:00 PM EST',
-    viewers: '18.2K Watching',
-    description: 'Real-time road safety monitoring, driver biometric vigilance sensors, and breathalyzer verification demonstration.'
+    show: 'Driver & Rider Safety Townhall',
+    host: 'STEARSafe Safety Team',
+    status: 'STREAMING',
+    time: 'Schedule coming soon',
+    viewers: 'Online OTT',
+    description: 'Road safety check-ins, Michigan road weather awareness, and zero-honeypot rider and worker verification.'
   },
   {
     channel: '1004',
     name: '70/30 Creator Cinema',
-    show: 'Detroit Indie Film Festival & PPV Showcase',
+    show: 'Detroit Indie Film Showcase',
     host: 'Local Creative Arts Collective',
-    status: 'UP NEXT',
-    time: '2:00 PM - 4:00 PM EST',
-    viewers: '31.5K Registered',
-    description: 'Direct 70% revenue share to Detroit artists and filmmakers streamed live to in-cabin screens and home OTT.'
+    status: 'STREAMING',
+    time: 'Schedule coming soon',
+    viewers: 'Online OTT',
+    description: 'Direct 70% revenue share to Detroit artists and filmmakers streamed to in-cabin screens and web.'
   },
   {
     channel: '1005',
     name: 'TEA In-Cabin Stream',
-    show: 'Motown Beats & Driver Passenger Comedy Hour',
+    show: 'Detroit Indie Music & Community Lounge',
     host: 'TEA Radio Digital Simulcast',
-    status: 'SCHEDULED',
-    time: '4:00 PM - 6:00 PM EST',
-    viewers: '12.4K Tuned In',
-    description: 'Hands-free relaxing audio-visual lounge for riders in transit.'
+    status: 'STREAMING',
+    time: 'Schedule coming soon',
+    viewers: 'Online OTT',
+    description: 'Hands-free audio-visual lounge for riders in transit.'
   }
 ];
 
@@ -490,10 +490,10 @@ export const TearsChannelModal: React.FC<TearsChannelModalProps> = ({ isOpen, on
                   </div>
 
                   <div className="p-3 rounded-2xl bg-neutral-900 border border-white/5 space-y-1.5 text-[11px] text-neutral-400">
-                    <div className="text-white font-bold">FCC & Digital OTT Compliance:</div>
-                    <div>• Broadcast Call Letters: TEARS-OTT-DTW</div>
-                    <div>• Resolution: 1080p60 FHD with HLS Dynamic Fallback</div>
-                    <div>• In-Cabin Closed Captioning (CC) Available</div>
+                    <div className="text-white font-bold">Digital OTT Streaming Details:</div>
+                    <div>• Delivery: Online Web &amp; In-Cabin Digital Stream</div>
+                    <div>• Advertising &amp; Inquiries: support@tearschannel.online</div>
+                    <div>• In-Cabin Closed Captioning (CC) Supported</div>
                   </div>
                 </div>
               )}

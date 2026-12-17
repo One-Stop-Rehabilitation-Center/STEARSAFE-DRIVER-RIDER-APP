@@ -19,6 +19,8 @@ import {
   Share2,
   RadioTower
 } from 'lucide-react';
+import { CHANNEL_PROGRAM_SCHEDULES } from '../utils/tearsMediaRules';
+import { TearsAdvertisingAndShoutouts } from './TearsAdvertisingAndShoutouts';
 
 interface TearsChannelViewProps {
   onSwitchToRadio: () => void;
@@ -30,42 +32,42 @@ const PROGRAM_SCHEDULE = [
   {
     channel: '1002',
     name: 'Detroit Community Spotlight',
-    show: 'Mobility Innovation & Safe Streets Hour',
-    host: 'Hosted by Jeanell & STEARSafe Engineering Team',
-    status: 'LIVE NOW',
-    time: '12:00 PM - 1:00 PM EST',
-    viewers: '24.8K Watching',
-    description: 'Live broadcast on zero-fraud rider safety, Patent Pending (U.S. App. No. 19/767,352) hands-free voice controls, and community economic empowerment across Detroit.'
+    show: 'Mobility Innovation & Safe Streets',
+    host: 'T.E.A.R.S. Detroit Studio',
+    status: 'ONLINE',
+    time: 'Schedule coming soon',
+    viewers: 'Online OTT',
+    description: 'Community broadcasts on zero-fraud rider safety, Patent Pending (U.S. App. No. 19/767,352) hands-free voice controls, and Detroit entrepreneurship.'
   },
   {
     channel: '1003',
     name: 'STEARSafe Safety Radar',
-    show: 'Anti-Drunk & Anti-Sleepy Driver Townhall',
-    host: 'Live Dispatch & Vigilance Center',
-    status: 'AIRING',
-    time: '1:00 PM - 2:00 PM EST',
-    viewers: '18.2K Watching',
-    description: 'Real-time road safety monitoring, driver biometric vigilance sensors, and breathalyzer verification demonstration.'
+    show: 'Driver & Rider Safety Townhall',
+    host: 'STEARSafe Safety Team',
+    status: 'ONLINE',
+    time: 'Schedule coming soon',
+    viewers: 'Online OTT',
+    description: 'Road safety check-ins, Michigan road weather awareness, and zero-honeypot rider and worker badge verification.'
   },
   {
     channel: '1004',
     name: '70/30 Creator Cinema',
-    show: 'Detroit Indie Film Festival & PPV Showcase',
+    show: 'Detroit Indie Film Showcase',
     host: 'Local Creative Arts Collective',
-    status: 'UP NEXT',
-    time: '2:00 PM - 4:00 PM EST',
-    viewers: '31.5K Registered',
-    description: 'Direct 70% revenue share to Detroit artists and filmmakers streamed live to in-cabin screens and home OTT.'
+    status: 'ONLINE',
+    time: 'Schedule coming soon',
+    viewers: 'Online OTT',
+    description: 'Direct 70% revenue share to Detroit artists and filmmakers streamed to in-cabin screens and web.'
   },
   {
     channel: '1005',
     name: 'TEA In-Cabin Stream',
-    show: 'Motown Beats & Driver Passenger Comedy Hour',
+    show: 'Detroit Indie Music & Community Lounge',
     host: 'TEA Radio Digital Simulcast',
-    status: 'SCHEDULED',
-    time: '4:00 PM - 6:00 PM EST',
-    viewers: '12.4K Tuned In',
-    description: 'Hands-free relaxing audio-visual lounge for riders in transit.'
+    status: 'ONLINE',
+    time: 'Schedule coming soon',
+    viewers: 'Online OTT',
+    description: 'Hands-free audio-visual lounge for riders in transit.'
   }
 ];
 
@@ -75,15 +77,16 @@ export const TearsChannelView: React.FC<TearsChannelViewProps> = ({ onSwitchToRa
   const [selectedChannelIdx, setSelectedChannelIdx] = useState(0);
   const [activeTab, setActiveTab] = useState<'chat' | 'epg' | 'creators'>('chat');
   const [userChatInput, setUserChatInput] = useState('');
-  const [reactionCounter, setReactionCounter] = useState(1892);
+  const [reactionCounter, setReactionCounter] = useState(0);
   const [streamQuality, setStreamQuality] = useState<'1080p' | '720p' | 'audio'>('1080p');
+  const publishedGuideSlots = [
+    ...CHANNEL_PROGRAM_SCHEDULES.tears_tv,
+    ...CHANNEL_PROGRAM_SCHEDULES.tea_radio,
+    ...CHANNEL_PROGRAM_SCHEDULES.creator_cinema,
+  ];
+  const hasPublishedSchedule = publishedGuideSlots.length > 0;
 
-  const [comments, setComments] = useState([
-    { id: '1', user: 'Marcus T. (Detroit)', avatar: 'MT', badge: 'Certified Rider', text: 'Watching live on PWA while in my STEARSafe Bolt EV heading to DTW! Crystal clear stream!', time: '12:04 PM' },
-    { id: '2', user: 'Derrick B. (Wayne Co.)', avatar: 'DB', badge: 'Elite Driver', text: 'The anti-sleepy eye vigilance alert literally helped my shift yesterday. 100% respect.', time: '12:05 PM' },
-    { id: '3', user: 'Councilwoman K. Evans', avatar: 'KE', badge: 'Official', text: 'STEARSafe and T.E.A.R.S. Channel represent the future of Detroit tech and culture.', time: '12:06 PM' },
-    { id: '4', user: 'Aaliyah R.', avatar: 'AR', badge: 'Passenger', text: 'Love that the T.E.A.R.S. Channel is free in the back seat! Great indie cinema!', time: '12:07 PM' }
-  ]);
+  const [comments, setComments] = useState<Array<{ id: string; user: string; avatar: string; badge: string; text: string; time: string }>>([]);
 
   const activeProgram = PROGRAM_SCHEDULE[selectedChannelIdx];
 
@@ -306,17 +309,19 @@ export const TearsChannelView: React.FC<TearsChannelViewProps> = ({ onSwitchToRa
               <MessageSquare className="w-3.5 h-3.5" />
               <span>Live Chat</span>
             </button>
-            <button
-              onClick={() => setActiveTab('epg')}
-              className={`flex-1 py-3 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer border-b-2 ${
-                activeTab === 'epg' 
-                  ? 'border-amber-400 text-amber-400 bg-amber-500/10' 
-                  : 'border-transparent text-neutral-400 hover:text-white'
-              }`}
-            >
-              <Clock className="w-3.5 h-3.5" />
-              <span>TV Guide</span>
-            </button>
+            {hasPublishedSchedule && (
+              <button
+                onClick={() => setActiveTab('epg')}
+                className={`flex-1 py-3 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer border-b-2 ${
+                  activeTab === 'epg' 
+                    ? 'border-amber-400 text-amber-400 bg-amber-500/10' 
+                    : 'border-transparent text-neutral-400 hover:text-white'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>Program Guide</span>
+              </button>
+            )}
             <button
               onClick={() => setActiveTab('creators')}
               className={`flex-1 py-3 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer border-b-2 ${
@@ -336,23 +341,29 @@ export const TearsChannelView: React.FC<TearsChannelViewProps> = ({ onSwitchToRa
             {activeTab === 'chat' && (
               <div className="flex flex-col h-full justify-between space-y-3">
                 <div className="space-y-2 overflow-y-auto max-h-[380px] pr-1">
-                  {comments.map(c => (
-                    <div key={c.id} className="p-2.5 rounded-xl bg-neutral-900/60 border border-white/5 space-y-1">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <div className="flex items-center gap-1.5">
-                          <span className="w-5 h-5 rounded-md bg-amber-500/20 text-amber-400 font-bold flex items-center justify-center text-[9px]">
-                            {c.avatar}
-                          </span>
-                          <span className="font-bold text-white">{c.user}</span>
-                          <span className="text-[9px] px-1 py-0.2 rounded bg-cyan-500/20 text-cyan-300 font-mono">
-                            {c.badge}
-                          </span>
-                        </div>
-                        <span className="text-[10px] text-neutral-500">{c.time}</span>
-                      </div>
-                      <p className="text-xs text-neutral-300 pl-6 leading-relaxed">{c.text}</p>
+                  {comments.length === 0 ? (
+                    <div className="p-4 rounded-xl bg-neutral-900/60 border border-white/5 text-xs text-neutral-400 text-center">
+                      No viewer comments yet in this session. Say hello below, or send a moderated free shout-out underneath.
                     </div>
-                  ))}
+                  ) : (
+                    comments.map(c => (
+                      <div key={c.id} className="p-2.5 rounded-xl bg-neutral-900/60 border border-white/5 space-y-1">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <div className="flex items-center gap-1.5">
+                            <span className="w-5 h-5 rounded-md bg-amber-500/20 text-amber-400 font-bold flex items-center justify-center text-[9px]">
+                              {c.avatar}
+                            </span>
+                            <span className="font-bold text-white">{c.user}</span>
+                            <span className="text-[9px] px-1 py-0.2 rounded bg-cyan-500/20 text-cyan-300 font-mono">
+                              {c.badge}
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-neutral-500">{c.time}</span>
+                        </div>
+                        <p className="text-xs text-neutral-300 pl-6 leading-relaxed">{c.text}</p>
+                      </div>
+                    ))
+                  )}
                 </div>
 
                 <form onSubmit={handleSendComment} className="pt-2 border-t border-white/10 flex items-center gap-2">
@@ -373,27 +384,20 @@ export const TearsChannelView: React.FC<TearsChannelViewProps> = ({ onSwitchToRa
               </div>
             )}
 
-            {activeTab === 'epg' && (
+            {activeTab === 'epg' && hasPublishedSchedule && (
               <div className="space-y-3">
-                <div className="text-xs font-bold text-neutral-300">Today's Broadcast Lineup</div>
-                {PROGRAM_SCHEDULE.map((p, idx) => (
-                  <div 
-                    key={p.channel}
-                    onClick={() => setSelectedChannelIdx(idx)}
-                    className={`p-3 rounded-2xl border text-left cursor-pointer transition-all ${
-                      selectedChannelIdx === idx 
-                        ? 'bg-amber-500/20 border-amber-400 shadow-md' 
-                        : 'bg-neutral-900/60 border-white/5 hover:border-white/20'
-                    }`}
+                <div className="text-xs font-bold text-neutral-300">Today&apos;s Program Guide</div>
+                {publishedGuideSlots.map((slot) => (
+                  <div
+                    key={slot.id}
+                    className="p-3 rounded-2xl border bg-neutral-900/60 border-white/10 text-left"
                   >
                     <div className="flex items-center justify-between text-[11px] mb-1 font-mono">
-                      <span className="text-amber-400 font-bold">CH #{p.channel} • {p.time}</span>
-                      <span className="px-1.5 py-0.5 rounded bg-neutral-800 text-neutral-300 text-[10px]">
-                        {p.status}
-                      </span>
+                      <span className="text-amber-400 font-bold">{slot.channelName}</span>
+                      <span className="text-neutral-300">{slot.startTime} – {slot.endTime}</span>
                     </div>
-                    <div className="text-xs font-bold text-white">{p.show}</div>
-                    <div className="text-[11px] text-neutral-400 mt-1">{p.description}</div>
+                    <div className="text-xs font-bold text-white">{slot.showTitle}</div>
+                    <div className="text-[11px] text-neutral-400 mt-0.5">{slot.host}</div>
                   </div>
                 ))}
               </div>
@@ -424,6 +428,9 @@ export const TearsChannelView: React.FC<TearsChannelViewProps> = ({ onSwitchToRa
         </div>
 
       </div>
+
+      {/* Price-Free T.E.A.R.S. Advertising Inquiry & Moderated Community Shout-Outs */}
+      <TearsAdvertisingAndShoutouts defaultChannel="tv" speakText={speakText} />
 
     </div>
   );

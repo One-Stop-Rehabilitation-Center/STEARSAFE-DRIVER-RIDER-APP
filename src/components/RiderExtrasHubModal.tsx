@@ -317,6 +317,7 @@ export const RiderExtrasHubModal: React.FC<RiderExtrasHubModalProps> = ({
                     className="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white outline-none focus:border-indigo-400"
                   >
                     <option value="Safety Improvement">Safety Improvement</option>
+                    <option value="TEARSafe">TEARSafe (Meetings, Badges &amp; Portal)</option>
                     <option value="Rider Comfort / Accessibility">Rider Comfort / Accessibility</option>
                     <option value="Driver Payouts & Taxes">Driver Payouts &amp; Taxes</option>
                     <option value="Bug Report">Bug Report</option>
@@ -378,7 +379,7 @@ export const RiderExtrasHubModal: React.FC<RiderExtrasHubModalProps> = ({
                   Zero-Honeypot Privacy &amp; Data Export (Privacy Policy Sec. 4)
                 </div>
                 <p>
-                  STEARSafe never sells your data, never stores driver voice recordings, never stores government ID or face images (Stripe Identity returns only pass/fail), and wipes trip messages &amp; food order drop-off spots 24 hours after completion.
+                  STEARSafe never sells your data, never stores driver voice recordings, never stores government ID or face images (Stripe Identity returns only pass/fail), keeps nothing about split-fare friends, and wipes trip messages &amp; food order drop-off spots 24 hours after completion. Note: if live airport flight tracking (<code className="text-emerald-300">FLIGHT_API_KEY</code>) is turned on, list FlightAware in your published privacy policy first.
                 </p>
               </div>
 

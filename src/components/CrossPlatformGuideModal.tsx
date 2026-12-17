@@ -44,7 +44,7 @@ export const CrossPlatformGuideModal: React.FC<CrossPlatformGuideModalProps> = (
       id: "/",
       name: "S.T.E.A.R.S.afe Rider & Driver Portal",
       short_name: "STEARSafe",
-      description: "Michigan Licensed TNC Operator: Ring-verified safe rides, anti-theft delivery claims, 30s silent SOS alerts, FICO Drive Score history, and Smart TV Alexa voice control.",
+      description: "Michigan Licensed TNC Operator: Ring-verified safe rides, anti-theft delivery claims, phone-native SOS alerts, STEARSafe Drive Score history, and Smart TV Alexa voice control.",
       start_url: "/",
       scope: "/",
       display: "standalone",
@@ -323,7 +323,7 @@ export const CrossPlatformGuideModal: React.FC<CrossPlatformGuideModalProps> = (
         {/* Footer */}
         <div className="px-5 py-3.5 bg-neutral-950 border-t border-white/10 flex items-center justify-between">
           <div className="text-[11px] text-neutral-400 font-mono">
-            STEARSafe Ecosystem • Detroit Woodward Ave HQ
+            STEARSafe Ecosystem • Detroit, MI
           </div>
           <button
             onClick={onClose}

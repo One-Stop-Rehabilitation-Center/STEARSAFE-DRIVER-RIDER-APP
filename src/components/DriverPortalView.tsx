@@ -32,7 +32,8 @@ import {
   ArrowUpRight,
   Zap,
   Volume2,
-  Wrench
+  Wrench,
+  PawPrint
 } from 'lucide-react';
 
 interface DriverPortalViewProps {
@@ -86,6 +87,8 @@ export const DriverPortalView: React.FC<DriverPortalViewProps> = ({
   const [voiceHoldActive, setVoiceHoldActive] = useState<boolean>(false);
   const [acceptSameDriver, setAcceptSameDriver] = useState<boolean>(true);
   const [sameDriverNotice, setSameDriverNotice] = useState<string | null>(null);
+  const [acceptPets, setAcceptPets] = useState<boolean>(true);
+  const [petPrefNotice, setPetPrefNotice] = useState<string | null>(null);
   const [driverState, setDriverState] = useState<string>('MI');
   const [driverZipInput, setDriverZipInput] = useState<string>('48201');
   const [driverZipLast3, setDriverZipLast3] = useState<string>('201');
@@ -108,6 +111,7 @@ export const DriverPortalView: React.FC<DriverPortalViewProps> = ({
           : null;
         if (me) {
           setAcceptSameDriver(Boolean(me.acceptSameDriverRequests));
+          if (typeof me.acceptPets === 'boolean') setAcceptPets(me.acceptPets);
           if (me.stateCode) setDriverState(me.stateCode);
           if (me.zipLast3) setDriverZipLast3(me.zipLast3);
         }
@@ -163,6 +167,33 @@ export const DriverPortalView: React.FC<DriverPortalViewProps> = ({
     }
   };
 
+  const handleToggleAcceptPets = async (nextVal: boolean) => {
+    setAcceptPets(nextVal);
+    try {
+      const res = await fetch('/api/driver/repeat-rider-prefs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ driverId: 'DRV-104', acceptPets: nextVal }),
+      });
+      if (res.ok) {
+        setPetPrefNotice(
+          nextVal
+            ? 'Pet rides enabled: you will see $5 pet rides ($4.00 goes to you). Service animals always ride free.'
+            : 'Pet rides hidden: you will not receive pet-ride requests. Service animals are still always welcome at $0.'
+        );
+      }
+    } catch {
+      setPetPrefNotice(
+        nextVal ? 'Pet rides enabled locally for this shift.' : 'Pet rides paused locally for this shift.'
+      );
+    }
+    speakText(
+      nextVal
+        ? 'I accept pets turned on. You earn four dollars from each five dollar pet ride.'
+        : 'Pet rides turned off. Service animals are still always required and ride free.'
+    );
+  };
+
   const driverSharePct = driverRatingTier === 'five_star' ? 85 : 80;
   const platformFeePct = 100 - driverSharePct;
   const sampleFareTotal = 38.75; // $35.88 market base + 8% STEARSafe Safety Standard ($2.87)
@@ -180,7 +211,7 @@ export const DriverPortalView: React.FC<DriverPortalViewProps> = ({
     id: 'RIDE-8849',
     riderName: 'Marcus T.',
     riderRating: 4.96,
-    pickup: 'Campus Martius Park (Woodward Ave)',
+    pickup: 'Downtown Detroit, MI',
     destination: 'Detroit Metro Airport (DTW Terminal Evans)',
     distance: '19.4 miles',
     estTime: '24 mins',
@@ -398,7 +429,7 @@ export const DriverPortalView: React.FC<DriverPortalViewProps> = ({
               speakText(
                 `Driver status: ${isOnline ? 'Online' : 'Offline'}. Today's earnings are $${todayEarnings.toFixed(
                   2
-                )} across ${completedTrips} trips. Anti-drunk breathalyzer 0.00 percent clear and vigilance at ${antiSleepyScore} percent.`
+                )} across ${completedTrips} trips. Hands-free safety check-ins are ready.`
               )
             }
             className="min-h-[44px] px-3.5 py-2 rounded-xl bg-neutral-950 hover:bg-neutral-900 border border-white/10 text-xs font-semibold text-neutral-200 cursor-pointer"
@@ -759,6 +790,46 @@ export const DriverPortalView: React.FC<DriverPortalViewProps> = ({
             }`}
           >
             Opt Out (Nearest Only)
+          </button>
+        </div>
+      </div>
+
+      {/* 3B-PET. DRIVER PET RIDES OPT-IN & ADA SERVICE ANIMAL RULE */}
+      <div className="bg-[#0b1120] border border-amber-500/30 rounded-3xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="text-sm font-bold text-white flex items-center gap-2">
+            <PawPrint className="w-4 h-4 text-amber-400" />
+            <span>Pet Rides Preference (&ldquo;I accept pets&rdquo;)</span>
+          </div>
+          <p className="text-xs text-neutral-400 max-w-2xl">
+            Pet rides add <strong className="text-amber-300">$5.00 per ride ($4.00 goes straight to you)</strong>. Only drivers who turn on <strong>&ldquo;I accept pets&rdquo;</strong> see pet ride requests. <strong className="text-emerald-300">Service animals always ride free ($0)</strong>, and every STEARSafe driver is required by law to accept them.
+          </p>
+          {petPrefNotice && (
+            <p className="text-[11px] text-emerald-300 pt-1">{petPrefNotice}</p>
+          )}
+        </div>
+        <div className="inline-flex rounded-xl bg-neutral-950 p-1 border border-white/10 shrink-0 self-start md:self-center">
+          <button
+            type="button"
+            onClick={() => handleToggleAcceptPets(true)}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+              acceptPets
+                ? 'bg-amber-400 text-neutral-950'
+                : 'text-neutral-400 hover:text-white'
+            }`}
+          >
+            I Accept Pets (+$4/ride)
+          </button>
+          <button
+            type="button"
+            onClick={() => handleToggleAcceptPets(false)}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+              !acceptPets
+                ? 'bg-neutral-700 text-white'
+                : 'text-neutral-400 hover:text-white'
+            }`}
+          >
+            No Pets (Service Animals OK)
           </button>
         </div>
       </div>

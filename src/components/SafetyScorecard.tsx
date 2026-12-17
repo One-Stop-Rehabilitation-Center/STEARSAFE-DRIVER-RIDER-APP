@@ -66,7 +66,7 @@ export const SafetyScorecard: React.FC<SafetyScorecardProps> = ({
 
   return (
     <section
-      aria-label="Safety Scorecard and FICO Drive Score"
+      aria-label="Safety Scorecard and STEARSafe Drive Score"
       className="p-5 sm:p-6 bg-[#0b1120] border border-white/10 rounded-3xl space-y-5"
     >
       {/* Header Row */}
@@ -74,7 +74,7 @@ export const SafetyScorecard: React.FC<SafetyScorecardProps> = ({
         <div>
           <div className="flex items-center gap-2 text-base font-bold text-white">
             <Gauge className="w-5 h-5 text-cyan-400 shrink-0" />
-            <h3>Safety Scorecard & FICO® Drive Score</h3>
+            <h3>Safety Scorecard &amp; STEARSafe Drive Score</h3>
           </div>
           <div className="text-xs text-neutral-400 mt-1 flex flex-wrap items-center gap-1.5">
             <span>Verified baseline safety profile for</span>
@@ -108,12 +108,12 @@ export const SafetyScorecard: React.FC<SafetyScorecardProps> = ({
                 : 'text-neutral-400 hover:text-white'
             }`}
           >
-            FICO® Trend
+            Score Trend
           </button>
         </div>
       </div>
 
-      {/* FICO Drive Score Hero Strip */}
+      {/* STEARSafe Drive Score Hero Strip */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center p-4 rounded-2xl bg-neutral-950/90 border border-white/10">
         <div className="md:col-span-5 flex items-center gap-4">
           <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex flex-col items-center justify-center shrink-0">
@@ -123,7 +123,7 @@ export const SafetyScorecard: React.FC<SafetyScorecardProps> = ({
             <span className="text-[10px] font-mono text-neutral-400 mt-1">/ 850</span>
           </div>
           <div>
-            <div className="text-xs text-neutral-400 font-medium">FICO® Safe Driving Score</div>
+            <div className="text-xs text-neutral-400 font-medium">STEARSafe Drive Score</div>
             <div className="text-base font-bold text-white mt-0.5">{scoreTier}</div>
             <div className="text-xs text-emerald-400 flex items-center gap-1 mt-0.5">
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -155,7 +155,7 @@ export const SafetyScorecard: React.FC<SafetyScorecardProps> = ({
             <Activity className="w-3.5 h-3.5 text-cyan-400" />
             {chartView === 'telemetry'
               ? 'Smooth Braking vs. Gentle Acceleration Index (0–100)'
-              : 'Live FICO® Drive Score Trajectory (300–850)'}
+              : 'Live STEARSafe Drive Score Trajectory (300–850)'}
           </span>
           <span className="font-mono tabular-nums">
             {rideStatus === 'in_transit' ? 'Updating live (2.5s)' : 'Start ride to stream live'}
@@ -228,7 +228,7 @@ export const SafetyScorecard: React.FC<SafetyScorecardProps> = ({
                 <Area
                   type="monotone"
                   dataKey="ficoTrend"
-                  name="FICO® Drive Score"
+                  name="STEARSafe Drive Score"
                   stroke="#10b981"
                   strokeWidth={2.5}
                   fill="url(#ficoFill)"

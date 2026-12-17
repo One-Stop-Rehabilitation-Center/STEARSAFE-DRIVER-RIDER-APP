@@ -2,7 +2,7 @@
   "id": "/",
   "name": "S.T.E.A.R.S.afe Rider & Driver Portal",
   "short_name": "STEARSafe",
-  "description": "Michigan Licensed TNC Operator: Ring-verified safe rides, anti-theft delivery claims, 30s silent SOS alerts, FICO Drive Score history, and Smart TV Alexa voice control.",
+  "description": "Michigan Licensed TNC Operator: Ring-verified safe rides, anti-theft delivery claims, phone-native SOS alerts, STEARSafe Drive Score history, and Smart TV Alexa voice control.",
   "start_url": "/",
   "scope": "/",
   "dir": "ltr",
@@ -154,7 +154,7 @@
       "sizes": "1376x768",
       "type": "image/jpeg",
       "form_factor": "wide",
-      "label": "STEARSafe Michigan Licensed TNC Rider Portal with 4-Digit Pickup PIN and FICO Drive Score"
+      "label": "STEARSafe Michigan Licensed TNC Rider Portal with 4-Digit Pickup PIN and STEARSafe Drive Score"
     },
     {
       "src": "/screenshots/stearsafe-ring-security.jpg",

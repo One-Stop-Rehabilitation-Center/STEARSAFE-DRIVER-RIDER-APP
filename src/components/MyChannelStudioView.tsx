@@ -623,7 +623,7 @@ export const MyChannelStudioView: React.FC<MyChannelStudioViewProps> = ({
                 </h3>
               </div>
               <span className="text-[11px] font-mono text-amber-400 bg-amber-950/60 px-2.5 py-0.5 rounded-full border border-amber-500/30">
-                (313) 555-TEAR
+                support@tearschannel.online
               </span>
             </div>
 

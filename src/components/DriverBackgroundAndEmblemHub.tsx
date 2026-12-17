@@ -20,12 +20,15 @@ import {
   Heart,
   Users,
   ExternalLink,
+  Printer,
 } from 'lucide-react';
 import {
   DriverPublicIdentity,
   resolveDriverPublicIdentity,
 } from '../utils/driverPrivacyIdentity';
 import { DriverSafetyBadge } from './DriverSafetyBadge';
+import { WindowEmblemBatchPdfPanel } from './WindowEmblemBatchPdfPanel';
+import { generateWindowEmblemBatchPdf } from '../utils/windowEmblemBatchPdf';
 
 interface QrReferralAttribution {
   attributionId: string;
@@ -206,6 +209,7 @@ export const DriverBackgroundAndEmblemHub: React.FC<DriverBackgroundAndEmblemHub
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [showRiderScanPreview, setShowRiderScanPreview] = useState<boolean>(false);
   const [isDownloadingPng, setIsDownloadingPng] = useState<boolean>(false);
+  const [isDownloadingQuickPdf, setIsDownloadingQuickPdf] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -508,6 +512,57 @@ export const DriverBackgroundAndEmblemHub: React.FC<DriverBackgroundAndEmblemHub
     }
   };
 
+  const handleDownloadQuick2PackPdf = async () => {
+    if (isDownloadingQuickPdf) return;
+    setIsDownloadingQuickPdf(true);
+    setErrorMsg(null);
+    try {
+      const result = await generateWindowEmblemBatchPdf(
+        [
+          {
+            id: 'quick-front',
+            driverId,
+            driverRawName,
+            driverState,
+            driverZipLast3,
+            vehiclePlate: cleanPlate,
+            vehicleLabel,
+            placement: 'Front Windshield (Lower Passenger)',
+            copies: 1,
+          },
+          {
+            id: 'quick-rear',
+            driverId,
+            driverRawName,
+            driverState,
+            driverZipLast3,
+            vehiclePlate: cleanPlate,
+            vehicleLabel,
+            placement: 'Rear Window (Passenger Side)',
+            copies: 1,
+          },
+        ],
+        {
+          qrLayout,
+          sheetLayout: '2_per_page',
+          includeCutMarks: true,
+          mirrorForInsideGlass: false,
+          includeAttachmentGuide: true,
+        }
+      );
+      setSuccessMsg(
+        `Downloaded ${result.filename} (2-pack Front + Rear window emblems on 1 US Letter page with cut guides).`
+      );
+      speakText(
+        `Print-ready 2-pack PDF sheet downloaded for ${identity.publicName}. Print at 100 percent scale and trim along the dashed lines.`
+      );
+    } catch {
+      setErrorMsg('Could not generate the 2-pack PDF right now. Please try again.');
+    } finally {
+      setIsDownloadingQuickPdf(false);
+    }
+  };
+
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -741,6 +796,19 @@ export const DriverBackgroundAndEmblemHub: React.FC<DriverBackgroundAndEmblemHub
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={() => void handleDownloadQuick2PackPdf()}
+              disabled={isDownloadingQuickPdf}
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-neutral-950 font-black text-xs inline-flex items-center gap-2 cursor-pointer transition"
+            >
+              <Printer className="w-4 h-4" />
+              <span>
+                {isDownloadingQuickPdf
+                  ? 'Building 2-Pack PDF...'
+                  : 'Download 2-Pack Window PDF'}
+              </span>
+            </button>
+            <button
+              type="button"
               onClick={handleDownloadCompositePng}
               disabled={!qrDataUrl || isDownloadingPng}
               className="min-h-[42px] px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-neutral-950 font-black text-xs inline-flex items-center gap-2 cursor-pointer transition"
@@ -749,7 +817,7 @@ export const DriverBackgroundAndEmblemHub: React.FC<DriverBackgroundAndEmblemHub
               <span>
                 {isDownloadingPng
                   ? 'Rendering Print-Ready PNG...'
-                  : 'Download Print-Ready Emblem + QR PNG'}
+                  : 'Download Single Emblem PNG'}
               </span>
             </button>
             <button
@@ -823,6 +891,19 @@ export const DriverBackgroundAndEmblemHub: React.FC<DriverBackgroundAndEmblemHub
             </div>
           </div>
         )}
+
+        {/* BATCH PDF GENERATOR FOR STATE-APPROVED QR WINDOW EMBLEMS */}
+        <WindowEmblemBatchPdfPanel
+          driverId={driverId}
+          driverRawName={driverRawName}
+          driverState={driverState}
+          driverZipLast3={driverZipLast3}
+          vehicleLabel={vehicleLabel}
+          vehiclePlate={cleanPlate}
+          qrLayout={qrLayout}
+          onQrLayoutChange={setQrLayout}
+          speakText={speakText}
+        />
 
         {/* DUAL-PURPOSE QR MARKETING REFERRAL BONUS & FAVORITE DRIVER TRACKER */}
         <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-950/45 via-slate-950/80 to-emerald-950/35 border border-indigo-400/35 space-y-3">

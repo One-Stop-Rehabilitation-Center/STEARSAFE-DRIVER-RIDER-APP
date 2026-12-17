@@ -120,7 +120,7 @@ const tripHistoryStore: TripHistoryItem[] = [
     })(),
     vehicleModel: '2024 Chevrolet Bolt EV',
     vehiclePlate: 'STR-4082',
-    pickup: 'STEARSafe Detroit HQ (Woodward Ave)',
+    pickup: 'Downtown Detroit, MI',
     destination: 'Detroit Metro Airport (DTW)',
     distanceMiles: 21.4,
     durationMins: 28,
@@ -152,7 +152,7 @@ const tripHistoryStore: TripHistoryItem[] = [
     vehicleModel: '2025 Ford E-Transit Accessible Van',
     vehiclePlate: 'NEMT-119',
     pickup: 'Midtown Medical Pavilion',
-    destination: 'Henry Ford Health Center (West Grand Blvd)',
+    destination: 'Henry Ford Health Center, Detroit, MI',
     distanceMiles: 4.8,
     durationMins: 14,
     fare: '$28.00',
@@ -273,7 +273,7 @@ const ringPackagesStore: RingPackageCustody[] = [
     packageId: 'PKG-DET-8841',
     merchant: 'Home Depot Woodward Commercial',
     courierLabel: 'Verified STEARSafe Courier #5510',
-    expectedAddress: '1420 Woodward Corridor, Detroit, MI',
+    expectedAddress: 'Detroit, MI (Verified Drop-Off Zone)',
     dropOffGpsOffsetMeters: 3,
     deliveredAtIso: '2026-12-02T07:10:00-08:00',
     pickupDetectedAtIso: '2026-12-02T07:24:00-08:00',
@@ -287,7 +287,7 @@ const ringPackagesStore: RingPackageCustody[] = [
     packageId: 'PKG-DET-8837',
     merchant: 'Detroit Pharmacy Express',
     courierLabel: 'Verified STEARSafe Courier #3319',
-    expectedAddress: '1420 Woodward Corridor, Detroit, MI',
+    expectedAddress: 'Detroit, MI (Verified Drop-Off Zone)',
     dropOffGpsOffsetMeters: 68,
     deliveredAtIso: '2026-12-02T06:42:00-08:00',
     status: 'delivered_ring_verified',
@@ -300,7 +300,7 @@ const ringPackagesStore: RingPackageCustody[] = [
     packageId: 'PKG-DET-8829',
     merchant: 'GameStop Midtown Detroit',
     courierLabel: 'Verified STEARSafe Courier #4082',
-    expectedAddress: '1420 Woodward Corridor, Detroit, MI',
+    expectedAddress: 'Detroit, MI (Verified Drop-Off Zone)',
     dropOffGpsOffsetMeters: 2,
     deliveredAtIso: '2026-12-01T16:15:00-08:00',
     pickupDetectedAtIso: '2026-12-01T16:18:00-08:00',
@@ -511,8 +511,8 @@ async function startServer() {
       digestPreview: `sha256:${hexDigest.slice(0, 6)}...${hexDigest.slice(-4)}`,
       summary:
         serviceType === 'delivery'
-          ? `STEARSafe delivery arrived at ${destination} (FICO® ${ficoDriveScore}).`
-          : `STEARSafe safe arrival confirmed at ${destination} (FICO® ${ficoDriveScore}).`,
+          ? `STEARSafe delivery arrived at ${destination} (STEARSafe Drive Score ${ficoDriveScore}).`
+          : `STEARSafe safe arrival confirmed at ${destination} (STEARSafe Drive Score ${ficoDriveScore}).`,
     });
 
     res.setHeader('Cache-Control', 'no-store');
@@ -524,6 +524,12 @@ async function startServer() {
   // ==========================================================================
 
   app.get('/api/ring/status', (_req: Request, res: Response) => {
+    const sanitizedPackages = ringPackagesStore.map((pkg) => ({
+      ...pkg,
+      authorizedDelegateLabel: pkg.authorizedDelegateLabel.replace(/\s*\(PIN\s*\d+\)/gi, ''),
+      delegatePinHint: '••••',
+    }));
+
     const status: RingStatusResponse = {
       zeroLocalStorePolicy: true,
       supportEmail: SUPPORT_EMAIL,
@@ -538,7 +544,7 @@ async function startServer() {
       },
       linkedAccountCount,
       recentEvents: ringEventsStore,
-      packages: ringPackagesStore,
+      packages: sanitizedPackages,
       businesses: ringBusinessesStore,
     };
 
@@ -1313,7 +1319,8 @@ async function startServer() {
 
     if (verifiedVia === 'delegate_pin' && delegatePin !== pkg.delegatePinHint) {
       res.status(400).json({
-        error: `Delegate PIN mismatch. Enter the active 4-digit delegate code (${pkg.delegatePinHint}) or confirm directly in STEARSafe/Ring.`,
+        error:
+          'Delegate PIN mismatch. Enter the authorized 4-digit household delegate code or confirm directly in STEARSafe or Ring.',
       });
       return;
     }
@@ -1702,10 +1709,11 @@ async function startServer() {
       nearbyRingRecordingActive: true,
       recordingPolicy: 'continuous_until_resolved',
       zeroLocalStorePolicy: true,
+      emergencyServicesContacted: false,
       notifiedChannels: [
-        { name: 'STEARSafe Priority Line', contact: SUPPORT_PHONE, status: 'dispatched' },
-        { name: 'STEARSafe Support Desk', contact: SUPPORT_EMAIL, status: 'dispatched' },
-        { name: 'Detroit 911 / Emergency Relay', contact: '911 Direct Dispatch', status: 'dispatched' },
+        { name: 'STEARSafe Priority Line', contact: SUPPORT_PHONE, status: 'logged' },
+        { name: 'STEARSafe Support Desk', contact: SUPPORT_EMAIL, status: 'logged' },
+        { name: '911 Emergency Services', contact: 'Call 911 directly from your phone', status: 'user_dial_required' },
       ],
       routeSummary: `${pickup} -> ${destination}`,
       driverName,
@@ -1882,35 +1890,35 @@ async function startServer() {
         case 'BookRideIntent':
           cardTitle = 'STEARSafe Ride Dispatch';
           speechText =
-            'Your Michigan licensed STEARSafe pilot is ready to dispatch with 0.00 percent BAC sobriety checks and Ring curb arrival protection. Open STEARSafe on your screen to confirm pickup.';
+            'Your Michigan licensed STEARSafe ride portal is ready. Open STEARSafe on your screen to confirm pickup.';
           break;
         case 'DriverStatusIntent':
           cardTitle = 'STEARSafe Driver Cockpit';
           speechText =
-            'Driver cockpit online. Anti-drunk breathalyzer is clear at 0.00 percent, anti-sleepy vigilance is at 98 percent, and Ring In-Cabin Car Cam protection is active.';
+            'Driver cockpit is online. Hands-free trip alerts and voice safety check-ins are ready.';
           break;
         case 'WatchTearsChannelIntent':
-          cardTitle = 'T.E.A.R.S. Channel 24/7 Live TV';
+          cardTitle = 'T.E.A.R.S. Channel Online TV';
           speechText =
-            'Tuning your Smart TV to T.E.A.R.S. Channel 1002 for Detroit community broadcasts and 70/30 independent cinema.';
+            'Opening T.E.A.R.S. Channel online television for Detroit community broadcasts and 70/30 independent cinema.';
           break;
         case 'PlayTeaRadioIntent':
-          cardTitle = 'TEA Radio 24/7 Online Radio Stream';
+          cardTitle = 'TEA Radio 24/7 Online Stream';
           speechText =
-            'Playing TEA Radio 24/7 Online Radio Stream from Detroit with Motown soul, smooth jazz, and live Detroit traffic safety updates.';
+            'Playing TEA Radio online from Detroit with independent soul, jazz, gospel, and community safety updates.';
           break;
         case 'CheckTripHistoryIntent': {
           const latest = tripHistoryStore[0];
-          cardTitle = 'STEARSafe FICO® Trip History';
+          cardTitle = 'STEARSafe Trip History';
           speechText = latest
-            ? `Your most recent trip to ${latest.destination} with ${latest.driverName} earned a FICO Drive Score of ${latest.ficoDriveScore} out of 850.`
-            : 'Your STEARSafe trip history is ready with zero local-device storage.';
+            ? `Your most recent trip to ${latest.destination} with ${latest.driverName} is logged in your STEARSafe trip history.`
+            : 'Your STEARSafe trip history is ready with zero local-device honeypot storage.';
           break;
         }
         case 'TriggerEmergencySOSIntent':
           cardTitle = 'STEARSafe Silent SOS Emergency';
           speechText =
-            'STEARSafe Silent SOS protocol acknowledged. Sharing live GPS coordinates with your registered emergency contacts and calling priority line 313-510-3610.';
+            'STEARSafe SOS alert noted for your registered emergency contacts. STEARSafe does not dial 911 automatically—if you are in danger, call 911 immediately.';
           break;
         default:
           speechText =
@@ -2039,7 +2047,7 @@ async function startServer() {
       lockStatus: 'unlocked',
       stolenReportActive: false,
       startLocation: {
-        label: 'Woodward Ave & Mack Ave, Detroit, MI',
+        label: 'Midtown Detroit, MI',
         lat: 42.3519,
         lng: -83.0604,
         timestamp: 'Today · 08:15 AM EST',
@@ -2439,7 +2447,7 @@ async function startServer() {
     {
       id: 'MSG-INIT-1',
       sender: 'driver',
-      text: 'I am pulling up near the Woodward Ave entrance. Cabin is sanitized and masks are available on request.',
+      text: 'I am pulling up at your pickup point. Cabin is sanitized and masks are available on request.',
       scrubbed: false,
       createdAt: new Date(Date.now() - 120_000).toISOString(),
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
@@ -3159,6 +3167,7 @@ async function startServer() {
     vehicleModel: string;
     rating: number;
     acceptSameDriverRequests: boolean;
+    acceptPets: boolean;
     lastRodeWithRiderDate: string;
     tripsTogetherLastYear: number;
   }
@@ -3172,7 +3181,8 @@ async function startServer() {
     rating: number,
     acceptSameDriverRequests: boolean,
     lastRodeWithRiderDate: string,
-    tripsTogetherLastYear: number
+    tripsTogetherLastYear: number,
+    acceptPets = true
   ): DriverRepeatPref => {
     const zone = buildDriverZoneIdentity(stateCode, zipLast3);
     return {
@@ -3186,6 +3196,7 @@ async function startServer() {
       vehicleModel,
       rating,
       acceptSameDriverRequests,
+      acceptPets,
       lastRodeWithRiderDate,
       tripsTogetherLastYear,
     };
@@ -3194,9 +3205,9 @@ async function startServer() {
   // Retained for IRS tax recordkeeping & Michigan TNC Act (PA 345) 1-year trip compliance
   // Driver public identities follow T.E.A.R.S.afe Privacy Standard: First Name + Last Initial + State/ZIP-3 Color Code
   const driverRepeatPrefs: DriverRepeatPref[] = [
-    makeDriverPref('DRV-104', 'Jeanell Land', 'MI', '201', '2024 Chevrolet Bolt EV', 5.0, true, '2026-11-28', 4),
-    makeDriverPref('DRV-208', 'Marcus Vance', 'MI', '226', '2025 Ford Mustang Mach-E', 4.98, true, '2026-10-19', 2),
-    makeDriverPref('DRV-315', 'Elena Rostova', 'MI', '227', '2024 Toyota Sienna Hybrid NEMT', 4.95, false, '2026-08-14', 1),
+    makeDriverPref('DRV-104', 'Jeanell Land', 'MI', '201', '2024 Chevrolet Bolt EV', 5.0, true, '2026-11-28', 4, true),
+    makeDriverPref('DRV-208', 'Marcus Vance', 'MI', '226', '2025 Ford Mustang Mach-E', 4.98, true, '2026-10-19', 2, true),
+    makeDriverPref('DRV-315', 'Elena Rostova', 'MI', '227', '2024 Toyota Sienna Hybrid NEMT', 4.95, false, '2026-08-14', 1, false),
   ];
 
   app.get('/api/driver/repeat-rider-prefs', (_req: Request, res: Response) => {
@@ -3217,6 +3228,9 @@ async function startServer() {
 
     if (typeof req.body?.acceptSameDriverRequests === 'boolean') {
       target.acceptSameDriverRequests = req.body.acceptSameDriverRequests;
+    }
+    if (typeof req.body?.acceptPets === 'boolean') {
+      target.acceptPets = req.body.acceptPets;
     }
 
     // Optional local State + ZIP update (strictly discards first 2 ZIP digits, retains ONLY last 3 digits)
@@ -3899,6 +3913,105 @@ async function startServer() {
   });
 
   // ==========================================================================
+  // AIRPORT FLIGHT TRACKING (FLIGHTAWARE AEROAPI VIA FLIGHT_API_KEY)
+  // ==========================================================================
+
+  app.get('/api/flights/status', async (req: Request, res: Response) => {
+    const rawFlight = typeof req.query.flight === 'string' ? req.query.flight : '';
+    const flightNumber = rawFlight.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (!/^[A-Z0-9]{2,3}\d{1,4}$/.test(flightNumber)) {
+      res.status(400).json({
+        ok: false,
+        error: 'Enter a valid flight number (example: DL1428 or AA210).',
+      });
+      return;
+    }
+
+    const apiKey = (process.env.FLIGHT_API_KEY || '').trim();
+    if (!apiKey) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        liveTrackingActive: false,
+        flightNumber,
+        driverVisible: true,
+        statusLabel: 'Flight Number Attached for Driver',
+        message: `Your driver will see flight ${flightNumber} on the trip card. Live automatic pickup shift activates once FLIGHT_API_KEY (FlightAware) is configured on the server.`,
+        privacyNotice: 'Reminder: add FlightAware to your published privacy policy before turning on FLIGHT_API_KEY.',
+      });
+      return;
+    }
+
+    try {
+      const faRes = await fetch(
+        `https://aeroapi.flightaware.com/aeroapi/flights/${encodeURIComponent(flightNumber)}`,
+        {
+          headers: {
+            'x-apikey': apiKey,
+            Accept: 'application/json',
+          },
+          signal: AbortSignal.timeout(8000),
+        }
+      );
+
+      if (!faRes.ok) {
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({
+          ok: true,
+          liveTrackingActive: false,
+          flightNumber,
+          driverVisible: true,
+          statusLabel: 'Attached for Driver (FlightAware Lookup Unavailable)',
+          message: `Flight ${flightNumber} is attached for your driver. FlightAware returned status ${faRes.status}; pickup time will stay at your scheduled time until updated.`,
+        });
+        return;
+      }
+
+      const data = (await faRes.json()) as {
+        flights?: Array<{
+          status?: string;
+          arrival_delay?: number;
+          estimated_in?: string;
+          scheduled_in?: string;
+          destination?: { code?: string };
+        }>;
+      };
+      const latest = Array.isArray(data.flights) ? data.flights[0] : null;
+      const delaySec = typeof latest?.arrival_delay === 'number' ? latest.arrival_delay : 0;
+      const delayMin = Math.round(delaySec / 60);
+      const shiftText =
+        delayMin > 5
+          ? `Delayed by ${delayMin} min — pickup shifted later automatically.`
+          : delayMin < -5
+          ? `Early by ${Math.abs(delayMin)} min — pickup shifted earlier automatically.`
+          : 'On schedule — pickup stays at scheduled arrival.';
+
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        liveTrackingActive: true,
+        flightNumber,
+        driverVisible: true,
+        statusLabel: latest?.status || 'FlightAware Live Tracking Active',
+        arrivalDelayMinutes: delayMin,
+        estimatedArrivalIso: latest?.estimated_in || latest?.scheduled_in || null,
+        destinationAirport: latest?.destination?.code || null,
+        message: shiftText,
+      });
+    } catch {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        liveTrackingActive: false,
+        flightNumber,
+        driverVisible: true,
+        statusLabel: 'Attached for Driver',
+        message: `Flight ${flightNumber} is attached for your driver. Live FlightAware check timed out; retry shortly.`,
+      });
+    }
+  });
+
+  // ==========================================================================
   // WEB PUSH API (RFC 8030 / VAPID) — REAL-TIME RIDE STATUS & ARRIVAL ALERTS
   // ==========================================================================
 
@@ -4048,7 +4161,7 @@ async function startServer() {
     );
     const driverDisplayTag = `${driverName} [${driverZone.colorName} ${driverZone.zoneCode}]`;
     const vehicleModel = sanitizeText(req.body?.vehicleModel || '2024 Chevrolet Bolt EV', 80);
-    const pickup = sanitizeText(req.body?.pickup || 'Woodward Ave, Detroit', 100);
+    const pickup = sanitizeText(req.body?.pickup || 'Detroit, MI', 100);
     const destination = sanitizeText(req.body?.destination || 'Detroit Metro Airport (DTW)', 100);
     const eta = sanitizeText(req.body?.eta || '3 mins', 24);
     const pickupPin = sanitizeText(req.body?.pickupPin || '', 8);
@@ -4524,7 +4637,7 @@ async function startServer() {
         driverPrivacyId: `${driverSafe} [${zone.colorName} ${zone.zoneCode}]`,
         vehicleOrScope: `${trip.vehicleModel} · Plate ${trip.vehiclePlate} (${trip.serviceType.toUpperCase()})`,
         locationOrRoute: `${trip.pickup} -> ${trip.destination} (${trip.distanceMiles} mi)`,
-        metricValue: `Fare ${fareLabel} | FICO Drive ${trip.ficoDriveScore} (${trip.ficoTier})`,
+        metricValue: `Fare ${fareLabel} | STEARSafe Drive Score ${trip.ficoDriveScore} (${trip.ficoTier})`,
         verificationSeal: ringStatusLabel,
         summary: `Duration ${trip.durationMins} mins; Braking ${trip.brakingScore} / Accel ${trip.accelerationScore} / Hands-Free ${trip.handsFreeScore}; 0.00% BAC verified; Zero local device storage.`,
       });

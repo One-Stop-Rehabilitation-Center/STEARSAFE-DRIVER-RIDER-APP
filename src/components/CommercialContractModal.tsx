@@ -573,8 +573,8 @@ Date: _________________________________________
   "category": "hardware_bigbox",
   "orderNumber": "HD-98421",
   "otpRequired": true,
-  "pickup": { "address": "18700 Meyers Rd, Detroit, MI 48235" },
-  "dropoff": { "address": "7432 Woodward Ave, Detroit, MI 48202" },
+  "pickup": { "address": "Merchant Storefront, Detroit, MI" },
+  "dropoff": { "address": "Customer Drop-Off Zone, Detroit, MI" },
   "items": ["Cordless Drill Kit", "Drywall Screws 5lb"],
   "slaMinutes": 45,
   "deliveryFee": 9.50

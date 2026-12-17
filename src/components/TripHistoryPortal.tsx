@@ -129,7 +129,7 @@ export const TripHistoryPortal: React.FC<TripHistoryPortalProps> = ({
           <div className="flex items-center gap-2">
             <History className="w-5 h-5 text-cyan-400 shrink-0" />
             <h2 id="trip-history-heading" className="text-lg font-bold text-white">
-              Rider Trip History &amp; FICO® Drive Score Archive
+              Rider Trip History &amp; STEARSafe Drive Score Archive
             </h2>
           </div>
           <p className="text-xs text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -142,7 +142,7 @@ export const TripHistoryPortal: React.FC<TripHistoryPortalProps> = ({
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums text-neutral-300">
               {trips.length} Verified {trips.length === 1 ? 'Trip' : 'Trips'}
-              {averageFico > 0 ? ` · Avg FICO® ${averageFico}/850` : ''}
+              {averageFico > 0 ? ` · Avg Score ${averageFico}/850` : ''}
             </span>
           </p>
         </div>
@@ -347,7 +347,7 @@ export const TripHistoryPortal: React.FC<TripHistoryPortalProps> = ({
                   <div className="flex items-center justify-between lg:justify-end gap-5 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-white/5">
                     <div className="text-left lg:text-right">
                       <div className="text-[11px] uppercase tracking-wider text-neutral-500 font-semibold">
-                        FICO® Drive Score
+                        STEARSafe Drive Score
                       </div>
                       <div className="flex items-baseline lg:justify-end gap-1.5 mt-0.5">
                         <span

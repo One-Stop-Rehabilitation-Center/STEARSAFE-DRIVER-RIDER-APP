@@ -6,10 +6,10 @@ declare let self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<{ url: string; revision: string | null } | string>;
 };
 
-const OFFLINE_CACHE = 'stearsafe-offline-shell-v2';
-const RUNTIME_STATIC_CACHE = 'stearsafe-static-runtime-v2';
+const OFFLINE_CACHE = 'stearsafe-offline-shell-v3';
+const RUNTIME_STATIC_CACHE = 'stearsafe-static-runtime-v3';
 const OFFLINE_URL = '/offline.html';
-const SW_VERSION = '2.0.0';
+const SW_VERSION = '3.0.0';
 
 interface SyncEvent extends ExtendableEvent {
   readonly tag: string;
@@ -68,8 +68,16 @@ self.addEventListener('fetch', (event: FetchEvent) => {
 
   const url = new URL(request.url);
 
-  // Strict Zero-Honeypot Guard: NEVER cache API responses, webhooks, or auth routes
-  if (url.pathname.startsWith('/api/')) {
+  // Strict Zero-Honeypot Guard: NEVER cache API responses, webhooks, auth routes, or Vite dev modules
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/node_modules/') ||
+    url.pathname.startsWith('/@vite/') ||
+    url.pathname.startsWith('/@fs/') ||
+    url.pathname.startsWith('/@id/') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.endsWith('dev-sw.js')
+  ) {
     return;
   }
 

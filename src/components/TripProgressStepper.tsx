@@ -167,7 +167,7 @@ export const TripProgressStepper: React.FC<TripProgressStepperProps> = ({
             onClick={onCompleteTrip}
             className="min-h-[46px] px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold text-xs sm:text-sm transition-colors cursor-pointer sm:ml-auto"
           >
-            Confirm Safe Arrival &amp; Save FICO® Trip
+            Confirm Safe Arrival &amp; Save STEARSafe Trip
           </button>
         )}
       </div>

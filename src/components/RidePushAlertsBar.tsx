@@ -37,7 +37,7 @@ export const RidePushAlertsBar: React.FC<RidePushAlertsBarProps> = ({
   driverState = 'MI',
   driverZipLast3 = '201',
   vehicleModel = '2024 Chevrolet Bolt EV',
-  pickup = 'Woodward Ave, Detroit',
+  pickup = 'Detroit, MI',
   eta = '2 mins',
   recentAlerts,
   onAlertDispatched,

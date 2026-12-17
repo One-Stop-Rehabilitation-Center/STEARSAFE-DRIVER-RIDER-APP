@@ -78,6 +78,13 @@ import {
   RingCamToggleChip,
 } from './components/RingCamHudOverlay';
 import { ActiveSosRingIncident } from './types/sosRing';
+import { CompanyBadgeOfficeView } from './components/CompanyBadgeOfficeView';
+import { StearSafeTaxPortalView } from './components/StearSafeTaxPortalView';
+import { RideOptionsPanel } from './components/RideOptionsPanel';
+import {
+  getAnimalRideFee,
+  type RideOptionsState,
+} from './utils/rideOptionsRules';
 import { formatDriverPublicName } from './utils/driverPrivacyIdentity';
 import {
   dispatchRidePushNotification,
@@ -120,11 +127,25 @@ interface RideBooking {
 }
 
 export default function App() {
-  // Primary standalone app is STEARSafe Mobility; TEARS TV, TEA Radio & My Channel are accessible options
-  const [pwaMode, setPwaMode] = useState<'mobility' | 'tears_tv' | 'tea_radio' | 'my_channel'>(() => {
+  // Primary standalone app is STEARSafe Mobility; Badge Office, TEARS TV, TEA Radio & My Channel are accessible options
+  const [initialBadgeToken] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('badge')?.trim() || '';
+    }
+    return '';
+  });
+
+  const [pwaMode, setPwaMode] = useState<'mobility' | 'badge_office' | 'tax_portal' | 'tears_tv' | 'tea_radio' | 'my_channel'>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const view = params.get('view');
+      if (params.get('badge') || view === 'badges' || view === 'badge' || view === 'badge_office') {
+        return 'badge_office';
+      }
+      if (view === 'tax' || view === 'tax_portal' || view === 'tax_prep') {
+        return 'tax_portal';
+      }
       if (view === 'tv') return 'tears_tv';
       if (view === 'radio') return 'tea_radio';
       if (view === 'mychannel' || view === 'channel' || view === 'studio') return 'my_channel';
@@ -184,6 +205,15 @@ export default function App() {
   const [sosResolveCount, setSosResolveCount] = useState<number>(0);
   const [smartEcoInitialTab, setSmartEcoInitialTab] = useState<'tv_alexa' | 'ring' | 'adp' | 'store_kit'>('tv_alexa');
   const [tripHistoryRefreshKey, setTripHistoryRefreshKey] = useState<number>(0);
+  const [rideOptions, setRideOptions] = useState<RideOptionsState>({
+    animalMode: 'none',
+    sharedRideRequested: false,
+    hasChildCarSeat: false,
+    hasBlockedRiderConflict: false,
+    splitFareEnabled: false,
+    splitTotalPeople: 2,
+    flightNumber: '',
+  });
   const bookingCardRef = useRef<HTMLDivElement | null>(null);
 
   const handleSosIncidentChange = useCallback(
@@ -216,7 +246,7 @@ export default function App() {
 
   // Booking & Ride State
   const [rideState, setRideState] = useState<RideBooking>({
-    pickup: 'STEARSafe Detroit HQ (Woodward Ave)',
+    pickup: 'Downtown Detroit, MI',
     destination: 'Detroit Metro Airport (DTW)',
     vehicleType: 'human',
     serviceType: 'standard',
@@ -613,7 +643,10 @@ export default function App() {
     ? Number((baseNumericFare * 0.05).toFixed(2))
     : 0;
   const netBaseFare = Number((baseNumericFare - communityDiscountAmount).toFixed(2));
-  const totalWithExtras = Number((netBaseFare + selectedCabinExtrasTotal).toFixed(2));
+  const animalRideFee = getAnimalRideFee(rideOptions.animalMode).riderFeeUsd;
+  const totalWithExtras = Number(
+    (netBaseFare + selectedCabinExtrasTotal + animalRideFee).toFixed(2)
+  );
 
   const toggleCabinExtra = (id: string) => {
     setSelectedExtraIds((prev) =>
@@ -728,7 +761,7 @@ export default function App() {
 
   const handleCompleteTrip = async () => {
     setRideState((prev) => ({ ...prev, status: 'completed' }));
-    showToast('You have arrived safely at your destination. Trip logged with FICO® Drive Score.', true);
+    showToast('You have arrived safely at your destination. Trip logged with STEARSafe Drive Score.', true);
 
     // Fire real-time Web Push: Trip Completed
     dispatchRidePushNotification({
@@ -871,7 +904,7 @@ export default function App() {
       showToast('Voice command executed: Opened STEARSafe Driver Cockpit.', true);
       return;
     }
-    if (cmd.includes('radio') || cmd.includes('music') || cmd.includes('98.7')) {
+    if (cmd.includes('radio') || cmd.includes('music') || cmd.includes('tea radio')) {
       setPwaMode('tea_radio');
       showToast('Voice command executed: Tuned to TEA Radio Detroit.', true);
       return;
@@ -978,7 +1011,35 @@ export default function App() {
                   : 'border-transparent text-neutral-400 hover:text-white'
               }`}
             >
-              Rides & Safety
+              Rides &amp; Safety
+            </button>
+
+            <button
+              onClick={() => {
+                setPwaMode('badge_office');
+                speakText('Opened STEARSafe Zero-Honeypot Company Badge Office and Scanner.');
+              }}
+              className={`min-h-[44px] px-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
+                pwaMode === 'badge_office'
+                  ? 'border-emerald-400 text-emerald-300 font-semibold'
+                  : 'border-transparent text-neutral-400 hover:text-white'
+              }`}
+            >
+              Badge Office
+            </button>
+
+            <button
+              onClick={() => {
+                setPwaMode('tax_portal');
+                speakText('Opened STEARSafe Anti-Fraud Tax Preparation Portal for personal, business, and bank products.');
+              }}
+              className={`min-h-[44px] px-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
+                pwaMode === 'tax_portal'
+                  ? 'border-cyan-400 text-cyan-300 font-semibold'
+                  : 'border-transparent text-neutral-400 hover:text-white'
+              }`}
+            >
+              Tax Prep
             </button>
 
             <button
@@ -1073,6 +1134,8 @@ export default function App() {
       <div className="md:hidden bg-[#090e1c] border-b border-white/10 px-3 py-2 flex items-center gap-2 overflow-x-auto">
         {[
           { id: 'mobility' as const, label: 'STEARSafe Rides', icon: Car },
+          { id: 'badge_office' as const, label: 'Badge Office', icon: BadgeCheck },
+          { id: 'tax_portal' as const, label: 'Tax Prep', icon: FileText },
           { id: 'tears_tv' as const, label: 'T.E.A.R.S. TV', icon: Tv },
           { id: 'tea_radio' as const, label: 'TEA Radio', icon: Radio },
           { id: 'my_channel' as const, label: 'My Channel', icon: RadioTower },
@@ -1506,8 +1569,8 @@ export default function App() {
                             </div>
                             <div className="text-xs text-neutral-400">
                               {rideState.vehicleType === 'autonomous'
-                                ? '15% V2X teleoperation discount'
-                                : 'Background-checked & BAC verified'}
+                                ? 'Partner AV preview mode'
+                                : 'Background-checked & Voice Safety Verified'}
                             </div>
                           </div>
                         </div>
@@ -1826,6 +1889,17 @@ export default function App() {
                           </div>
                         )}
 
+                        {/* Ride Options: Pet Rides ($5 / $4 Driver), Free Service Animals, Shared Rides (20% Back), Split Fare & Flight Tracking */}
+                        <RideOptionsPanel
+                          options={rideOptions}
+                          onChange={setRideOptions}
+                          serviceType={rideState.serviceType}
+                          isTeenAccount={userProfile?.accountType === 'teen_sponsored'}
+                          totalFareUsd={totalWithExtras}
+                          baseFareForShareUsd={netBaseFare}
+                          speakText={speakText}
+                        />
+
                         {/* Transparent +8% Safety Standard & Michigan TNC Nondiscrimination Notice */}
                         <div className="p-3 rounded-xl bg-neutral-900/90 border border-white/10 space-y-1.5 text-[11px] text-neutral-300 leading-relaxed">
                           <div className="flex items-center justify-between text-cyan-300 font-semibold">
@@ -1846,7 +1920,11 @@ export default function App() {
                             <Car className="w-5 h-5" />
                             <span>
                               Request Safe Ride · ${totalWithExtras.toFixed(2)}
-                              {selectedCabinExtrasTotal > 0 ? ' (incl. extras)' : ''}
+                              {animalRideFee > 0
+                                ? ' (incl. $5 pet fee)'
+                                : selectedCabinExtrasTotal > 0
+                                ? ' (incl. extras)'
+                                : ''}
                             </span>
                           </button>
                         ) : (
@@ -2129,6 +2207,38 @@ export default function App() {
               onSwitchToRadio={() => setPwaMode('tea_radio')}
               speakText={speakText}
               userEmail={userProfile?.email || 'support@tearschannel.online'}
+            />
+          </div>
+        )}
+        {/* VIEW 5: ZERO-HONEYPOT COMPANY BADGE OFFICE, WORKER BADGE & SCANNER */}
+        {pwaMode === 'badge_office' && (
+          <div className="space-y-4">
+            <button
+              onClick={() => setPwaMode('mobility')}
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-xs font-semibold text-cyan-300 flex items-center gap-2 cursor-pointer"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>← Back to STEARSafe Rides</span>
+            </button>
+            <CompanyBadgeOfficeView
+              speakText={speakText}
+              initialBadgeToken={initialBadgeToken}
+            />
+          </div>
+        )}
+        {/* VIEW 6: STEARSAFE ANTI-FRAUD TAX PREPARATION PORTAL (PERSONAL, BUSINESS & BANK PRODUCTS) */}
+        {pwaMode === 'tax_portal' && (
+          <div className="space-y-4">
+            <button
+              onClick={() => setPwaMode('mobility')}
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-xs font-semibold text-cyan-300 flex items-center gap-2 cursor-pointer"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>← Back to STEARSafe Rides</span>
+            </button>
+            <StearSafeTaxPortalView
+              speakText={speakText}
+              onOpenBadgeOffice={() => setPwaMode('badge_office')}
             />
           </div>
         )}

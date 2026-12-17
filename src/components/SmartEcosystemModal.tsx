@@ -201,7 +201,7 @@ export const SmartEcosystemModal: React.FC<SmartEcosystemModalProps> = ({
 • Dual-Layer Ring Camera Protection: Monitor active rides via In-Cabin Ring Car Cam relay and verify curb arrivals & porch drop-offs through Exterior Ring Doorbell and security cameras—zero local device video or PII database stored.
 • Ring Package Custody, Theft Alerts & STEARSafe Double-Check Claims: Instant Ring notifications on delivery or package pickup. Verify receipt in STEARSafe or Ring (or via Authorized Delegate PINs). Reporting theft or wrong-address delivery initiates an automated 3-point STEARSafe Double-Check claim with a tamper-evident Claim Verification Receipt.
 • Unified STEARSafe Network Notifications & Visitor ID: Proactive Ring En Route & Arrived alerts across Rides, STEARSafe Search, Deliveries, and Scheduled Appointments.
-• Anti-Drunk, Anti-Sleepy & Zero Account Fraud Mobility: 0.00% BAC checks, FICO® Drive Score (300–850) trip history, animated In-Transit stepper, and silent 30-second SOS Emergency Alert sharing continuous live GPS.
+• Safe Mobility & Zero Local-Device Honeypot: STEARSafe Drive Score (300–850) trip history, animated In-Transit stepper, and phone-native SOS Emergency Alert sharing live GPS.
 • Community Safety Zone Add-On & Business Expansion: Opt-in Ring perimeter monitoring for Daycares, Schools, Parks, Medical Clinics, and Storefronts with role-based routing.
 • Smart TV, Alexa Voice Remote & All-Ages Accessibility: Fire TV, Roku, Apple TV & Google TV 2D D-Pad navigation, Large Text mode, Wheelchair NEMT, plus T.E.A.R.S. Channel 24/7 TV and TEA Radio Network.
 
@@ -1116,7 +1116,7 @@ Support: support@tearschannel.online · (313) 510-3610`;
                                       [pkg.packageId]: e.target.value,
                                     }))
                                   }
-                                  placeholder={`PIN ${pkg.delegatePinHint}`}
+                                  placeholder="4-digit PIN"
                                   className="w-28 min-h-[38px] px-2.5 py-1 rounded-lg bg-[#0b1120] border border-white/15 text-white font-mono text-xs focus:outline-none focus:border-cyan-400"
                                 />
                                 <button
