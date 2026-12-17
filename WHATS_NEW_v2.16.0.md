@@ -87,3 +87,8 @@ Your Ring console said "Unable to deliver authorisation code". The old code coul
 - With a **Bluetooth-only** module the timed lock still works, but there's no location and you unlock it at the car.
 - Firmware updated (`hardware/guard-module`): new "valet" command, signed by the server like every other command. **The LTE part of the firmware (modem and GPS) still needs to be written by your hardware engineer**; the server side is ready (the module checks in every 30 seconds during valet mode and picks up signed commands in the reply).
 - Also fixed: an LTE car turned off somewhere new is now recorded as parked there (before, it could look like it was being towed).
+
+## Weather (file 46)
+- **Driver screen:** current weather where you are, official National Weather Service warnings, and plain driving tips (ice on bridges, heavy rain and flooding, fog, strong gusts with sooner warnings for trucks and trailers, heat and "never leave a child or pet in the car", cold and electric range).
+- **During a trip:** weather at the drop-off for the driver and the rider (a short line when all is fine, a warning box when not).
+- Free, no key. The old build's made-up numbers ("road grip 55%", "recommended speed 45 mph", "engaging AWD traction lock", "simulated satellite telemetry") were not brought over, and it no longer asks people to type an API key into the app.

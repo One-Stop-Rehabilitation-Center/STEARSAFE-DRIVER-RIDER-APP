@@ -123,3 +123,4 @@ Weight, height, blood pressure, water, stretch times, DOT card date and streak: 
 - **Pets:** kind, size and carrier on the trip record only. **Shared rides:** the order of stops, wiped 24 hours after the trip; riders see only each other's first name.
 - **Split fare:** STEARSafe keeps the amount, the ride's id and paid/not paid. Friends pay on Stripe's page; their name and card stay with Stripe. Links are deleted 30 days after they expire.
 - **Flight tracking:** only the flight number is sent to FlightAware (AeroAPI) to get the landing time. The number and status are wiped 24 hours after the trip. Add FlightAware to the privacy policy's list of service providers before turning it on.
+- **Weather:** the phone asks Open-Meteo (conditions) and the U.S. National Weather Service (official warnings) directly, with a location rounded to about 1 km. STEARSafe's servers never see it. Add both to the privacy policy's list of services.

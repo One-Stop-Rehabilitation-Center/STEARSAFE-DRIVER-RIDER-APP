@@ -26,6 +26,7 @@ import {
 import { JOB_TYPE_INFO, isLaterScheduled, money, type Job, type Profile } from './types';
 import { useOpenJobs } from './data';
 import { PoolStops, nextPoolJob, PetSetting, FlightCard } from './RideOptions';
+import { WeatherCard } from './WeatherCard';
 import { cleanPet, driverTakesPet } from '../../shared/trip/rideOptions';
 import { DriverMeetup, useShareDriverLocation } from './Meetup';
 import { TripMessages, DeliveryProof, DriverPhotoSetup, ReportProblem } from './TripExtras';
@@ -277,8 +278,10 @@ export const DriverHome: React.FC<Props> = ({ profile, myJobs, speak, onEditProf
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
 
       {/* Active job */}
+      {isOnline && !active && <WeatherCard tall={approvedTypes.some((t) => t === 'freight' || t === 'escort')} />}
       {active && (
         <JobCard job={active} viewer="driver">
+          {Number.isFinite(active.dropoff?.lat) && <WeatherCard compact tall={active.type === 'freight' || active.type === 'escort'} at={{ lat: active.dropoff.lat, lng: active.dropoff.lng, label: 'At the drop-off' }} />}
           <PoolStops jobs={myJobs} />
           <FlightCard job={active} />
           <DriverMeetup job={active} speak={speak} />

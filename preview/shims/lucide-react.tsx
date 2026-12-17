@@ -84,3 +84,4 @@ export const Star = mk('Star');
 export const UserCircle2 = mk('UserCircle2');
 export const WifiOff = mk('WifiOff');
 export const PawPrint = mk('PawPrint');
+export const CloudRain = mk('CloudRain');

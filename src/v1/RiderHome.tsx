@@ -3,6 +3,7 @@ import { needsContacts, CONTACTS_NEEDED_MSG } from './EmergencyContacts';
 import { RewardsCard } from './RewardsCard';
 import { RideOptionsPicker, FlightCard, SplitFare } from './RideOptions';
 import { SpeakForMe } from './SpeakForMe';
+import { WeatherCard } from './WeatherCard';
 import { PET_FEE, cleanPet } from '../../shared/trip/rideOptions';
 import { RecurringRides, RepeatTripForm } from './RecurringRides';
 import { readDeepLink } from '../../shared/family/apps';
@@ -263,6 +264,7 @@ export const RiderHome: React.FC<Props> = ({ jobs, teen = false }) => {
         <JobCard job={active} viewer="rider">
           {active.scheduledForMs && active.status !== 'awaiting_payment' && <CalendarButtons job={active} />}
           <FlightCard job={active} />
+          {['accepted', 'arrived', 'in_progress'].includes(active.status) && Number.isFinite(active.dropoff?.lat) && <WeatherCard compact at={{ lat: active.dropoff.lat, lng: active.dropoff.lng, label: 'Where you’re going' }} />}
           {active.poolId && <p className="text-sm text-violet-200">Shared ride: you’re matched with one more rider going your way. {active.poolDiscountCents ? `${money(active.poolDiscountCents)} is coming back to your card.` : ''}</p>}
           {active.status === 'awaiting_payment' && active.checkoutUrl && (
             <a href={active.checkoutUrl} className="block text-center min-h-[48px] leading-[48px] rounded-xl bg-cyan-500 text-neutral-950 font-bold">

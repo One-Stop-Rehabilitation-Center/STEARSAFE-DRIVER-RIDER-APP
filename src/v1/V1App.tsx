@@ -589,6 +589,11 @@ export const V1App: React.FC = () => {
             <a href="/privacy.html" className="block w-full min-h-[48px] leading-[48px] rounded-xl bg-neutral-900 px-4 text-sm font-semibold">Privacy Policy</a>
             <a href="/terms.html" className="block w-full min-h-[48px] leading-[48px] rounded-xl bg-neutral-900 px-4 text-sm font-semibold">Terms of Service</a>
             <a href="tel:3135103610" className="block w-full min-h-[48px] leading-[48px] rounded-xl bg-neutral-900 px-4 text-sm font-semibold">Call support (313) 510-3610</a>
+            {(() => {
+              // Shown only once the Michigan TNC license is issued: set VITE_MI_TNC_LICENSE to the license number.
+              const lic = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {}).VITE_MI_TNC_LICENSE?.trim();
+              return lic ? <p className="text-xs text-neutral-400 px-1">STEARSAFE LLC · Michigan Transportation Network Company license {lic}</p> : null;
+            })()}
             <button onClick={() => signOut(auth())} className="w-full min-h-[48px] rounded-xl bg-neutral-900 text-left px-4 text-sm font-semibold">Sign out</button>
             <button
               onClick={async () => {
