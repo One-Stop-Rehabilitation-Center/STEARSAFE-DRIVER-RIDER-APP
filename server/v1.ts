@@ -46,7 +46,7 @@ import { billJobToGroup, recordGroupCard, addGroupSpend } from './groups.ts';
 import { cleanPet, PET_FEE, poolProblem, driverTakesPet, cleanFlightNumber } from '../shared/trip/rideOptions.ts';
 import { tryPool, handleSplitPayment } from './rideOptions.ts';
 import { communityDiscountCents, discountLeftCents } from '../shared/trip/communityDiscount.ts';
-import { FAVORITES, favoriteMayAccept, addFavorite, cleanCourtesy, type Favorite } from '../shared/trip/favorites.ts';
+import { FAVORITES, favoriteMayAccept, addFavorite, cleanCourtesy, courtesyOffered, type Favorite } from '../shared/trip/favorites.ts';
 import { monthKey } from '../shared/rewards/tiers.ts';
 
 type RawBodyRequest = Request & { rawBody?: Buffer };
@@ -728,7 +728,8 @@ export function registerV1Routes(app: Express) {
           driverPhoto: typeof driver.photo === 'string' ? driver.photo : null,
           driverRating: driver.ratingCount ? Math.round((driver.ratingSum / driver.ratingCount) * 10) / 10 : null,
           driverPlate: v.plate || '',
-          driverCourtesy: cleanCourtesy(driver.courtesyItems),
+          // Complimentary items: only on rides over $10, and only if the driver accepted "with complimentary items".
+          driverCourtesy: job.type === 'ride' && courtesyOffered(job.baseFareCents ?? job.fareCents ?? 0, req.body?.courtesy === true, cleanCourtesy(driver.courtesyItems)) ? cleanCourtesy(driver.courtesyItems) : [],
           acceptedAt: FieldValue.serverTimestamp(),
           acceptedAtMs: Date.now(),
           driverTier: gate.tier,

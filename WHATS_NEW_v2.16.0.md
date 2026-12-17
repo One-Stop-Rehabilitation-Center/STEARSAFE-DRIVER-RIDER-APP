@@ -104,5 +104,5 @@ Your Ring console said "Unable to deliver authorisation code". The old code coul
 
 ## Favorite driver, courtesy items, radar and traffic (Dec 17)
 - **Favorite drivers:** after a finished ride, "Save [name] as a favorite driver" (up to 10, removable in Settings). When booking, "Ask [name] first": only that driver sees the request for 2 minutes, then every driver does, so the ride is never held up. Kept on the rider's account; drivers never see who saved them, and the app never receives a driver's account id. A blocked driver can't be a favorite.
-- **Free courtesy items (driver Settings):** water, mints or gum, sealed snacks, phone chargers, face masks, tissues, umbrella. Riders see "Free in your driver's car, just ask: …" during the trip. Free only, sealed store-bought food only, offered when asked.
+- **Complimentary items (driver Settings):** water, mints or gum, sealed snacks, phone chargers, face masks, tissues, umbrella. Only on rides over $10: the driver chooses "Accept with complimentary items" or "Accept without", and the rider sees "Complimentary in your driver's car, just ask: …" only when the driver chose "with". Free only, sealed store-bought food only, offered when asked.
 - **Weather card (in Michigan):** links to the National Weather Service Detroit radar and MDOT Mi Drive live traffic.

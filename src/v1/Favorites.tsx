@@ -85,7 +85,8 @@ export const CourtesySetting: React.FC<{ initial: string[] }> = ({ initial }) =>
   };
   return (
     <section aria-label="Free courtesy items" className="rounded-xl bg-neutral-900 p-3 space-y-2 text-sm">
-      <p className="font-semibold">Free courtesy items in my car (optional)</p>
+      <p className="font-semibold">Complimentary items in my car (optional)</p>
+      <p className="text-xs text-neutral-400">On rides over $10 you’ll choose “Accept with complimentary items” or “Accept without”. Riders see them only when you choose “with”.</p>
       <div className="grid grid-cols-2 gap-1">
         {COURTESY_ITEMS.map((i) => (
           <label key={i.key} className="flex items-center gap-2 min-h-[40px]">
@@ -103,5 +104,5 @@ export const CourtesySetting: React.FC<{ initial: string[] }> = ({ initial }) =>
 export const CourtesyLine: React.FC<{ job: Job }> = ({ job }) => {
   const items = (job.driverCourtesy ?? []) as CourtesyKey[];
   if (!items.length || !['accepted', 'arrived', 'in_progress'].includes(job.status)) return null;
-  return <p className="text-xs text-neutral-300">Free in your driver’s car, just ask: {courtesyText(items)}.</p>;
+  return <p className="text-xs text-neutral-300">Complimentary in your driver’s car, just ask: {courtesyText(items)}.</p>;
 };

@@ -21,6 +21,12 @@ export function addFavorite(list: Favorite[], f: Favorite): Favorite[] {
   return [f, ...list.filter((x) => x.driverId !== f.driverId)].slice(0, FAVORITES.max);
 }
 
+/** Jeanell, Dec 17: complimentary items only on rides over $10, and only when the driver chooses them at accept. */
+export const COURTESY_MIN_FARE_CENTS = 1000;
+export function courtesyOffered(rideFareCents: number, driverChoseItems: boolean, items: readonly string[]): boolean {
+  return driverChoseItems && items.length > 0 && rideFareCents > COURTESY_MIN_FARE_CENTS;
+}
+
 export const COURTESY_ITEMS = [
   { key: 'water', label: 'Bottled water' },
   { key: 'mints', label: 'Mints or gum' },
@@ -33,7 +39,7 @@ export const COURTESY_ITEMS = [
 export type CourtesyKey = (typeof COURTESY_ITEMS)[number]['key'];
 
 export const COURTESY_RULES = [
-  'Free only. Never charge riders for these.',
+  'Free only. Never charge riders for these. Offered only on rides over $10, when you choose “Accept with complimentary items”.',
   'Food and drinks must be sealed, store-bought and shelf-stable, with the label on. Nothing homemade or opened.',
   'Offer only when the rider asks. For children, ask the parent first.',
 ];

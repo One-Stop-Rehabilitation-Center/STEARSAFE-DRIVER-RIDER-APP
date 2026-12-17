@@ -28,7 +28,7 @@ import { useOpenJobs } from './data';
 import { PoolStops, nextPoolJob, PetSetting, FlightCard } from './RideOptions';
 import { WeatherCard } from './WeatherCard';
 import { CourtesySetting } from './Favorites';
-import { favoriteMayAccept } from '../../shared/trip/favorites';
+import { favoriteMayAccept, courtesyOffered } from '../../shared/trip/favorites';
 import { cleanPet, driverTakesPet } from '../../shared/trip/rideOptions';
 import { DriverMeetup, useShareDriverLocation } from './Meetup';
 import { TripMessages, DeliveryProof, DriverPhotoSetup, ReportProblem } from './TripExtras';
@@ -139,7 +139,7 @@ export const DriverHome: React.FC<Props> = ({ profile, myJobs, speak, onEditProf
     setDriveTime(next);
   };
 
-  const accept = async (job: Job) => {
+  const accept = async (job: Job, courtesy = false) => {
     setBusyId(job.id);
     setError(null);
     try {
@@ -155,7 +155,7 @@ export const DriverHome: React.FC<Props> = ({ profile, myJobs, speak, onEditProf
         fuel: care.fuel,
       });
       if (!fit.fits && !window.confirm(`${fit.message}\n\nAccept anyway?`)) return;
-      await call(`/api/v1/jobs/${job.id}/accept`, fix ? { lat: fix.lat, lng: fix.lng } : {});
+      await call(`/api/v1/jobs/${job.id}/accept`, { ...(fix ? { lat: fix.lat, lng: fix.lng } : {}), courtesy });
       await startLeg(job.id, 'pickup').catch(() => {});
       speak(`Job accepted. Head to ${job.pickup.label}.`);
     } catch (err) {
@@ -353,13 +353,24 @@ export const DriverHome: React.FC<Props> = ({ profile, myJobs, speak, onEditProf
             visibleOpen.map((job) => (
               <JobCard key={job.id} job={job} viewer="driver">
                 {job.priority && <div className="mb-2 text-xs font-bold text-amber-300">Priority job · opened to safety tier {tier} first</div>}
-                <button
-                  onClick={() => accept(job)}
-                  disabled={busyId === job.id}
-                  className="w-full min-h-[48px] rounded-xl bg-emerald-500 text-neutral-950 font-black flex items-center justify-center gap-2"
-                >
-                  {busyId === job.id && <Loader2 className="w-4 h-4 animate-spin" />} Accept job
-                </button>
+                {job.type === 'ride' && courtesyOffered((job as Job & { baseFareCents?: number }).baseFareCents ?? job.fareCents, true, profile.courtesyItems ?? []) ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button onClick={() => accept(job, true)} disabled={busyId === job.id} className="min-h-[48px] rounded-xl bg-emerald-500 text-neutral-950 font-black flex items-center justify-center gap-2 text-sm">
+                      {busyId === job.id && <Loader2 className="w-4 h-4 animate-spin" />} Accept with complimentary items
+                    </button>
+                    <button onClick={() => accept(job, false)} disabled={busyId === job.id} className="min-h-[48px] rounded-xl bg-emerald-700 text-white font-black text-sm">
+                      Accept without
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => accept(job)}
+                    disabled={busyId === job.id}
+                    className="w-full min-h-[48px] rounded-xl bg-emerald-500 text-neutral-950 font-black flex items-center justify-center gap-2"
+                  >
+                    {busyId === job.id && <Loader2 className="w-4 h-4 animate-spin" />} Accept job
+                  </button>
+                )}
               </JobCard>
             ))}
         </div>

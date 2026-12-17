@@ -1645,5 +1645,18 @@ console.log('ALL GROUP CHECKS PASSED');
   await db.collection('jobs').doc(FJ).update({ requestedAtMs: Date.now() - 3 * 60_000 });
   r = await call('POST', `/api/v1/jobs/${FJ}/accept`, 'favOther');
   assert.equal(r.status, 200, 'after 2 minutes any driver can take it: the ride is never held up');
+  assert.deepEqual((await db.collection('jobs').doc(FJ).get()).data().driverCourtesy, [], 'accepted without complimentary items');
+  // With items, on a ride over $10: the rider sees them.
+  await db.collection('users').doc('favOther').update({ courtesyItems: ['water', 'mints'] });
+  await db.collection('jobs').doc('cItems').set({ type: 'ride', status: 'requested', riderId: 'favRider', driverId: null, paymentStatus: 'paid', baseFareCents: 2400, fareCents: 2617, requestedAtMs: Date.now() - 600_000, pickup: { label: 'A', lat: 42.33, lng: -83.05 }, dropoff: { label: 'B', lat: 42.4, lng: -83.1 }, details: {} });
+  await db.collection('jobs').doc(FJ).update({ status: 'completed' });
+  r = await call('POST', '/api/v1/jobs/cItems/accept', 'favOther', { courtesy: true });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual((await db.collection('jobs').doc('cItems').get()).data().driverCourtesy, ['water', 'mints']);
+  // Under $10: never shown even if the driver chooses them.
+  await db.collection('jobs').doc('cItems').update({ status: 'completed' });
+  await db.collection('jobs').doc('cSmall').set({ type: 'ride', status: 'requested', riderId: 'favRider', driverId: null, paymentStatus: 'paid', baseFareCents: 1000, fareCents: 1150, requestedAtMs: Date.now() - 600_000, pickup: { label: 'A', lat: 42.33, lng: -83.05 }, dropoff: { label: 'B', lat: 42.4, lng: -83.1 }, details: {} });
+  r = await call('POST', '/api/v1/jobs/cSmall/accept', 'favOther', { courtesy: true });
+  assert.deepEqual((await db.collection('jobs').doc('cSmall').get()).data().driverCourtesy, [], '$10 ride: no items');
   console.log('FV1 favorite driver: rider saves a driver, favorite gets the first 2 minutes, then anyone; driver id never sent to the rider ✓ PASSED');
 }
