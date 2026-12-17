@@ -4,7 +4,8 @@
 // Not a donation and not a tax credit: the app must never call it either.
 import { monthKey } from '../rewards/tiers.ts';
 
-export const COMMUNITY_DISCOUNT = { pct: 5, maxCentsPerRide: 300, maxRidesPerMonth: 30 } as const;
+/** Jeanell, Dec 17: up to $20 off a ride and $100 off a month per person. */
+export const COMMUNITY_DISCOUNT = { pct: 5, maxCentsPerRide: 2000, maxCentsPerMonth: 10000 } as const;
 
 export const DISCOUNT_GROUPS = [
   'Seniors (65 and older)',
@@ -21,13 +22,14 @@ export const DISCOUNT_GROUPS = [
   'Caregivers',
 ] as const;
 
-/** The discount on one ride's fare (not on insurance, car seats or other fees). */
-export function communityDiscountCents(fareCents: number): number {
-  return Math.min(COMMUNITY_DISCOUNT.maxCentsPerRide, Math.round((Math.max(0, fareCents) * COMMUNITY_DISCOUNT.pct) / 100));
+/** The discount on one ride's fare (not on insurance, car seats or other fees), within what's left this month. */
+export function communityDiscountCents(fareCents: number, leftThisMonthCents: number = COMMUNITY_DISCOUNT.maxCentsPerMonth): number {
+  const pct = Math.round((Math.max(0, fareCents) * COMMUNITY_DISCOUNT.pct) / 100);
+  return Math.max(0, Math.min(COMMUNITY_DISCOUNT.maxCentsPerRide, Math.max(0, leftThisMonthCents), pct));
 }
 
-/** Whether this rider gets the discount on a new ride. Company-paid rides never do (the company pays). */
-export function discountApplies(u: { communityDiscount?: { on?: boolean }; discountUses?: Record<string, number> } | undefined, billedToGroup: boolean, nowMs = Date.now()): boolean {
-  if (billedToGroup || u?.communityDiscount?.on !== true) return false;
-  return (u.discountUses?.[monthKey(nowMs)] ?? 0) < COMMUNITY_DISCOUNT.maxRidesPerMonth;
+/** How much discount this rider has left this month. 0 if it's off. Company-paid rides never get it. */
+export function discountLeftCents(u: { communityDiscount?: { on?: boolean }; discountCentsUsed?: Record<string, number> } | undefined, billedToGroup: boolean, nowMs = Date.now()): number {
+  if (billedToGroup || u?.communityDiscount?.on !== true) return 0;
+  return Math.max(0, COMMUNITY_DISCOUNT.maxCentsPerMonth - (u.discountCentsUsed?.[monthKey(nowMs)] ?? 0));
 }

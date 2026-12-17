@@ -45,7 +45,7 @@ import { cleanRidePrefs } from '../shared/language/languages.ts';
 import { billJobToGroup, recordGroupCard, addGroupSpend } from './groups.ts';
 import { cleanPet, PET_FEE, poolProblem, driverTakesPet, cleanFlightNumber } from '../shared/trip/rideOptions.ts';
 import { tryPool, handleSplitPayment } from './rideOptions.ts';
-import { communityDiscountCents, discountApplies } from '../shared/trip/communityDiscount.ts';
+import { communityDiscountCents, discountLeftCents } from '../shared/trip/communityDiscount.ts';
 import { monthKey } from '../shared/rewards/tiers.ts';
 
 type RawBodyRequest = Request & { rawBody?: Buffer };
@@ -483,9 +483,9 @@ export function registerV1Routes(app: Express) {
       const ins = typeof q.insuranceCents === 'number' && typeof q.driverInsuranceCents === 'number'
         ? { riderCents: q.insuranceCents, driverP3Cents: q.driverInsuranceCents, night: q.night === true }
         : tripInsuranceQuote(q.miles, q.minutes, Date.now());
-      // Community discount: 5% off the fare (max $3, 30 rides a month), paid from STEARSafe's share, not the driver's.
-      const discountCents = discountApplies(profile, req.body?.billTo === 'group') ? communityDiscountCents(q.fareCents) : 0;
-      if (discountCents > 0) await db.collection('users').doc(user.uid).update({ [`discountUses.${monthKey()}`]: FieldValue.increment(1) });
+      // Community discount: 5% off the fare (up to $20 a ride, $100 a month), paid from STEARSafe's share, not the driver's.
+      const discountCents = communityDiscountCents(q.fareCents, discountLeftCents(profile, req.body?.billTo === 'group'));
+      if (discountCents > 0) await db.collection('users').doc(user.uid).update({ [`discountCentsUsed.${monthKey()}`]: FieldValue.increment(discountCents) });
       const total = q.fareCents - discountCents + seats.feeCents + pet.feeCents + ins.riderCents;
       // "Safe way home": only for someone whose safety hold is on (they can't drive their own car).
       const holdStatus = profile.safety?.hold?.status;

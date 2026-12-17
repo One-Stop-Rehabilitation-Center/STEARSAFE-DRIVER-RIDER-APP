@@ -25,7 +25,7 @@ export const CommunityDiscountSettings: React.FC<{ on: boolean }> = ({ on: initi
         <input type="checkbox" checked={on} disabled={busy} onChange={flip} aria-label="Community discount" className="w-5 h-5 accent-cyan-500" />
       </label>
       <p className="text-[11px] text-neutral-500">
-        {COMMUNITY_DISCOUNT.pct}% off the ride fare (not insurance or extras), up to ${(COMMUNITY_DISCOUNT.maxCentsPerRide / 100).toFixed(2)} a ride and {COMMUNITY_DISCOUNT.maxRidesPerMonth} rides a month. Not for company-paid rides. Your driver is paid in full. STEARSafe may end the discount for misuse.
+        {COMMUNITY_DISCOUNT.pct}% off the ride fare (not insurance or extras), up to ${COMMUNITY_DISCOUNT.maxCentsPerRide / 100} off a ride and ${COMMUNITY_DISCOUNT.maxCentsPerMonth / 100} off a month. Not for company-paid rides. Your driver is paid in full. STEARSafe may end the discount for misuse.
       </p>
     </section>
   );

@@ -1,21 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { communityDiscountCents, discountApplies, DISCOUNT_GROUPS, COMMUNITY_DISCOUNT } from '../shared/trip/communityDiscount.ts';
+import { communityDiscountCents, discountLeftCents, DISCOUNT_GROUPS, COMMUNITY_DISCOUNT } from '../shared/trip/communityDiscount.ts';
 import { monthKey } from '../shared/rewards/tiers.ts';
 import { buildReceipt } from '../shared/trip/extras.ts';
 import { RATES } from '../server/pricing.ts';
 
-test('5% off the fare, at most $3', () => {
+test('5% off the fare, at most $20 a ride and $100 a month', () => {
   assert.equal(communityDiscountCents(2450), 123);
-  assert.equal(communityDiscountCents(10000), 300);
-  assert.equal(communityDiscountCents(0), 0);
+  assert.equal(communityDiscountCents(60000), 2000, '$20 cap on a $600 freight job');
+  assert.equal(communityDiscountCents(10000, 300), 300, 'only $3 left this month');
+  assert.equal(communityDiscountCents(10000, 0), 0);
 });
 
-test('on the rider’s word; not on company-paid rides; 30 rides a month', () => {
-  assert.equal(discountApplies(undefined, false), false);
-  assert.equal(discountApplies({ communityDiscount: { on: true } }, false), true);
-  assert.equal(discountApplies({ communityDiscount: { on: true } }, true), false);
-  assert.equal(discountApplies({ communityDiscount: { on: true }, discountUses: { [monthKey()]: COMMUNITY_DISCOUNT.maxRidesPerMonth } }, false), false);
+test('on the rider’s word; not on company-paid rides; $100 a month', () => {
+  assert.equal(discountLeftCents(undefined, false), 0);
+  assert.equal(discountLeftCents({ communityDiscount: { on: true } }, false), 10000);
+  assert.equal(discountLeftCents({ communityDiscount: { on: true } }, true), 0);
+  assert.equal(discountLeftCents({ communityDiscount: { on: true }, discountCentsUsed: { [monthKey()]: 9900 } }, false), 100);
+  assert.equal(COMMUNITY_DISCOUNT.maxCentsPerMonth, 10000);
 });
 
 test('groups include low-income, homeless and returning citizens; no tax or donation words', () => {

@@ -18,6 +18,7 @@ import { registerFoodHubRoutes } from '../server/foodhub.ts';
 import { registerRingLinkRoutes } from '../server/ringLink.ts';
 import { registerRewardRoutes } from '../server/rewards.ts';
 import { registerRideOptionRoutes } from '../server/rideOptions.ts';
+import { monthKey as mk2 } from '../shared/rewards/tiers.ts';
 import { ringNonce } from '../shared/ring/link.ts';
 import { heartbeatPayload } from '../shared/guard/alerts.ts';
 import { consume } from '../server/usage.ts';
@@ -1610,4 +1611,12 @@ console.log('ALL GROUP CHECKS PASSED');
   const j = (await db.collection('jobs').doc(r.body.jobId).get()).data();
   assert.equal(j.discountCents, 150); assert.equal(j.driverEarningsCents, 2400 - 170, 'driver paid on the full fare');
   console.log('CD1 community discount: 5% off on the rider’s word, group never stored, driver paid in full ✓ PASSED');
+}
+{
+  // Community discount: the $100-a-month limit.
+  await db.collection('users').doc('cdRider').update({ [`discountCentsUsed.${mk2()}`]: 9950 });
+  await db.collection('quotes').doc('cdQ3').set({ uid: 'cdRider', expiresAtMs: Date.now() + 60_000, type: 'ride', pickup: { label: 'A', lat: 42.33, lng: -83.05 }, dropoff: { label: 'B', lat: 42.4, lng: -83.1 }, miles: 12.5, minutes: 24, fareCents: 3000, insuranceCents: 217, driverInsuranceCents: 170, night: false, label: 'Ride' });
+  const r = await call('POST', '/api/v1/jobs', 'cdRider', { quoteId: 'cdQ3', type: 'ride', details: {} });
+  assert.equal(r.body.fareCents, 3217 - 50, 'only 50 cents left this month');
+  console.log('CD2 community discount: up to $20 a ride and $100 a month ✓ PASSED');
 }
