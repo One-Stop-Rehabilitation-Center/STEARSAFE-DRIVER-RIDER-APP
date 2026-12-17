@@ -270,6 +270,7 @@ export const TripReceipt: React.FC<{ job: Job }> = ({ job }) => {
       ...job,
       in_progressAtMs: job.inProgressAtMs,
       tipCents: job.tip?.status === 'paid' ? job.tip.cents : 0,
+      insuranceCents: (job as Job & { insurance?: { riderCents?: number } }).insurance?.riderCents ?? undefined,
     },
     RATES[job.type]
   );

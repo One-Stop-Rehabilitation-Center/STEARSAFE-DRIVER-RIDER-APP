@@ -45,6 +45,8 @@ import { cleanRidePrefs } from '../shared/language/languages.ts';
 import { billJobToGroup, recordGroupCard, addGroupSpend } from './groups.ts';
 import { cleanPet, PET_FEE, poolProblem, driverTakesPet, cleanFlightNumber } from '../shared/trip/rideOptions.ts';
 import { tryPool, handleSplitPayment } from './rideOptions.ts';
+import { communityDiscountCents, discountApplies } from '../shared/trip/communityDiscount.ts';
+import { monthKey } from '../shared/rewards/tiers.ts';
 
 type RawBodyRequest = Request & { rawBody?: Buffer };
 
@@ -481,7 +483,10 @@ export function registerV1Routes(app: Express) {
       const ins = typeof q.insuranceCents === 'number' && typeof q.driverInsuranceCents === 'number'
         ? { riderCents: q.insuranceCents, driverP3Cents: q.driverInsuranceCents, night: q.night === true }
         : tripInsuranceQuote(q.miles, q.minutes, Date.now());
-      const total = q.fareCents + seats.feeCents + pet.feeCents + ins.riderCents;
+      // Community discount: 5% off the fare (max $3, 30 rides a month), paid from STEARSafe's share, not the driver's.
+      const discountCents = discountApplies(profile, req.body?.billTo === 'group') ? communityDiscountCents(q.fareCents) : 0;
+      if (discountCents > 0) await db.collection('users').doc(user.uid).update({ [`discountUses.${monthKey()}`]: FieldValue.increment(1) });
+      const total = q.fareCents - discountCents + seats.feeCents + pet.feeCents + ins.riderCents;
       // "Safe way home": only for someone whose safety hold is on (they can't drive their own car).
       const holdStatus = profile.safety?.hold?.status;
       const safeWayHome = req.body?.safeWayHome === true && (holdStatus === 'active' || holdStatus === 'countdown');
@@ -504,6 +509,7 @@ export function registerV1Routes(app: Express) {
         fareCents: total,
         seatFeeCents: seats.feeCents,
         petFeeCents: pet.feeCents,
+        discountCents,
         baseFareCents: q.fareCents,
         insurance: { riderCents: ins.riderCents, driverCents: ins.driverP3Cents, driverP3Cents: ins.driverP3Cents, driverP2Cents: 0, night: ins.night },
         driverEarningsCents: Math.max(0, driverEarningsCents(q.fareCents) + seats.driverCents + pet.driverCents - ins.driverP3Cents),
@@ -1071,6 +1077,15 @@ export function registerV1Routes(app: Express) {
 
   // Download my data (privacy policy: you can get a copy). Everything STEARSafe keeps about this account, as JSON.
   // Other people's personal details in shared trips are left out (only their first name, as shown in the app).
+  // Community discount on/off (on the rider's word; which group is never asked or stored).
+  app.post('/api/v1/account/community-discount', async (req: Request, res: Response) => {
+    const user = await requireUser(req, res);
+    if (!user) return;
+    const on = req.body?.on === true;
+    await firebase()!.db.collection('users').doc(user.uid).set({ communityDiscount: { on, changedAtMs: Date.now() } }, { merge: true });
+    send(res, 200, { ok: true, on });
+  });
+
   app.get('/api/v1/account/my-data', async (req: Request, res: Response) => {
     const user = await requireUser(req, res);
     if (!user) return;

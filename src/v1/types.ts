@@ -72,6 +72,7 @@ export interface Job {
   /** Already refunded to the rider (split fare shares, shared-ride discount). */
   refundedCents?: number;
   petFeeCents?: number;
+  discountCents?: number;
   /** Proof of delivery for courier and freight jobs. */
   delivery?: { receivedBy: string; atMs: number };
 }
@@ -96,6 +97,7 @@ export interface Profile {
   vehicleCheck?: { atMs: number; passed: boolean; problems: string[] };
   ageGroup?: 'adult' | 'teen';
   acceptsPets?: boolean;
+  communityDiscount?: { on?: boolean };
   ratingSum?: number;
   ratingCount?: number;
 }

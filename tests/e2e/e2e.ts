@@ -1592,3 +1592,22 @@ console.log('ALL GROUP CHECKS PASSED');
   assert.equal(car.valet, undefined); assert.equal(car.liveLoc, null);
   console.log('V2 valet mode: 25 minutes to park, locks only once parked, owner sees the car and gets overtime/joyride alerts, unlock ends it ✓ PASSED');
 }
+
+// ---- Community discount (on the rider's word) ----
+{
+  await db.collection('users').doc('cdRider').set({ name: 'Cora Rider', roles: { rider: true }, ageGroup: 'adult' });
+  const q = (id: string) => db.collection('quotes').doc(id).set({ uid: 'cdRider', expiresAtMs: Date.now() + 60_000, type: 'ride', pickup: { label: 'A', lat: 42.33, lng: -83.05 }, dropoff: { label: 'B', lat: 42.4, lng: -83.1 }, miles: 12.5, minutes: 24, fareCents: 3000, insuranceCents: 217, driverInsuranceCents: 170, night: false, label: 'Ride' });
+  await q('cdQ1');
+  let r = await call('POST', '/api/v1/jobs', 'cdRider', { quoteId: 'cdQ1', type: 'ride', details: {} });
+  assert.equal(r.body.fareCents, 3217, 'off until turned on');
+  r = await call('POST', '/api/v1/account/community-discount', 'cdRider', { on: true, group: 'homeless' });
+  assert.equal(r.body.on, true);
+  const u = (await db.collection('users').doc('cdRider').get()).data();
+  assert.equal(JSON.stringify(u).includes('homeless'), false, 'which group is never stored');
+  await q('cdQ2');
+  r = await call('POST', '/api/v1/jobs', 'cdRider', { quoteId: 'cdQ2', type: 'ride', details: {} });
+  assert.equal(r.status, 201, JSON.stringify(r.body)); assert.equal(r.body.fareCents, 3217 - 150);
+  const j = (await db.collection('jobs').doc(r.body.jobId).get()).data();
+  assert.equal(j.discountCents, 150); assert.equal(j.driverEarningsCents, 2400 - 170, 'driver paid on the full fare');
+  console.log('CD1 community discount: 5% off on the rider’s word, group never stored, driver paid in full ✓ PASSED');
+}

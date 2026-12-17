@@ -97,6 +97,11 @@ export interface ReceiptJob {
   /** Parts of fareCents that are not the ride fare itself (set on jobs from v2.9.9 / v2.10). */
   seatFeeCents?: number;
   insuranceCents?: number;
+  petFeeCents?: number;
+  /** Community discount taken off the fare. */
+  discountCents?: number;
+  /** Partly refunded already (split fare shares, shared-ride discount). */
+  refundedCents?: number;
   paymentStatus: string;
   in_progressAtMs?: number;
   completedAtMs?: number;
@@ -148,13 +153,16 @@ export function buildReceipt(job: ReceiptJob, rate: Rate): Receipt {
   if (dist) lines.push({ label: `Distance (${job.miles} mi × $${(rate.perMileCents / 100).toFixed(2)})`, cents: dist });
   if (time) lines.push({ label: `Time (${job.minutes} min × $${(rate.perMinuteCents / 100).toFixed(2)})`, cents: time });
   const built = base + dist + time;
-  const fareOnly = job.fareCents - (job.seatFeeCents ?? 0) - (job.insuranceCents ?? 0);
+  const fareOnly = job.fareCents - (job.seatFeeCents ?? 0) - (job.insuranceCents ?? 0) - (job.petFeeCents ?? 0) + (job.discountCents ?? 0);
   if (fareOnly > built) lines.push({ label: `Minimum fare adjustment (${rate.label} minimum $${(rate.minimumCents / 100).toFixed(2)})`, cents: fareOnly - built });
   else if (fareOnly < built) lines.push({ label: 'Rounding', cents: fareOnly - built });
+  if (job.discountCents) lines.push({ label: 'Community discount', cents: -job.discountCents });
   if (job.seatFeeCents) lines.push({ label: 'Car seats from your driver', cents: job.seatFeeCents });
+  if (job.petFeeCents) lines.push({ label: 'Pet', cents: job.petFeeCents });
   if (job.insuranceCents) lines.push({ label: 'Trip insurance (covers you while on board)', cents: job.insuranceCents });
   if (job.tipCents) lines.push({ label: 'Tip (100% to your driver)', cents: job.tipCents });
   if (job.paymentStatus === 'refunded') lines.push({ label: 'Refund', cents: -job.fareCents });
+  else if (job.refundedCents) lines.push({ label: 'Refunded to your card (split fare / shared ride)', cents: -job.refundedCents });
   const totalCents = lines.reduce((s, l) => s + l.cents, 0);
   return {
     number: job.id.slice(-8).toUpperCase(),

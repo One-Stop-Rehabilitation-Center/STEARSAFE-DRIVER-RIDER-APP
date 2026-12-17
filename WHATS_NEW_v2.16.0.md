@@ -93,3 +93,10 @@ Your Ring console said "Unable to deliver authorisation code". The old code coul
 - **During a trip:** weather at the drop-off for the driver and the rider (a short line when all is fine, a warning box when not).
 - Free, no key. The old build's made-up numbers ("road grip 55%", "recommended speed 45 mph", "engaging AWD traction lock", "simulated satellite telemetry") were not brought over, and it no longer asks people to type an API key into the app.
 - **Michigan TNC license #5801020317** now shows under Settings (STEARSAFE LLC).
+
+## Community discount (Jeanell, Dec 17)
+- Settings → **Community discount: 5% off rides** for seniors, military and veterans, first responders, teachers, nurses and health care workers, public employees, community and nonprofit workers, people with a disability, low-income riders (SNAP, Medicaid, SSI, TANF, WIC), people experiencing homelessness, returning citizens, students and caregivers.
+- **On the rider's word:** no proof asked. STEARSafe never asks or saves which group; it only knows the discount is on.
+- 5% off the ride fare only (not insurance or extras), up to $3 a ride and 30 rides a month; not on company-paid rides. **STEARSafe pays for it; the driver is paid on the full fare.** Change the numbers in `shared/trip/communityDiscount.ts`.
+- **No tax-credit or donation wording.** The old "give-back to One Stop Rehabilitation" and "donation credits" are not in this app.
+- Receipts now list the discount, pet fee, trip insurance and any partial refunds correctly (before, insurance could show up as a "minimum fare adjustment").
