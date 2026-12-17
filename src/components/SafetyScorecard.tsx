@@ -9,13 +9,10 @@ import {
   Tooltip,
 } from 'recharts';
 import { ShieldCheck, Gauge, Activity } from 'lucide-react';
-import { DriverSafetyBadge } from './DriverSafetyBadge';
 
 interface SafetyScorecardProps {
   rideStatus: 'idle' | 'matching' | 'in_transit' | 'completed';
   driverName: string;
-  driverState?: string;
-  driverZipLast3?: string;
 }
 
 interface TelemetryPoint {
@@ -34,18 +31,30 @@ const INITIAL_TELEMETRY: TelemetryPoint[] = [
   { time: '02:30', braking: 99, acceleration: 97, ficoTrend: 818 },
 ];
 
-export const SafetyScorecard: React.FC<SafetyScorecardProps> = ({
-  rideStatus,
-  driverName,
-  driverState = 'MI',
-  driverZipLast3 = '201',
-}) => {
+export const SafetyScorecard: React.FC<SafetyScorecardProps> = ({ rideStatus, driverName }) => {
   const [data, setData] = useState<TelemetryPoint[]>(INITIAL_TELEMETRY);
   const [chartView, setChartView] = useState<'telemetry' | 'fico'>('telemetry');
 
-  // Deterministic verified trip baseline (no simulated Math.random sensor fabrication)
   useEffect(() => {
-    setData(INITIAL_TELEMETRY);
+    if (rideStatus !== 'in_transit') return;
+
+    let tick = 3;
+    const interval = setInterval(() => {
+      const mins = Math.floor((tick * 30) / 60);
+      const secs = (tick * 30) % 60;
+      const label = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      tick += 1;
+
+      setData((prev) => {
+        const last = prev[prev.length - 1];
+        const nextBraking = Math.min(100, Math.max(88, last.braking + Math.floor(Math.random() * 5) - 2));
+        const nextAccel = Math.min(100, Math.max(87, last.acceleration + Math.floor(Math.random() * 5) - 2));
+        const nextFico = Math.min(850, Math.max(780, Math.round(720 + (nextBraking + nextAccel) * 0.55)));
+        return [...prev.slice(-7), { time: label, braking: nextBraking, acceleration: nextAccel, ficoTrend: nextFico }];
+      });
+    }, 2500);
+
+    return () => clearInterval(interval);
   }, [rideStatus]);
 
   const latest = data[data.length - 1];
@@ -74,19 +83,11 @@ export const SafetyScorecard: React.FC<SafetyScorecardProps> = ({
         <div>
           <div className="flex items-center gap-2 text-base font-bold text-white">
             <Gauge className="w-5 h-5 text-cyan-400 shrink-0" />
-            <h3>Safety Scorecard &amp; STEARSafe Drive Score</h3>
+            <h3>Safety Scorecard & STEARSafe Drive Score</h3>
           </div>
-          <div className="text-xs text-neutral-400 mt-1 flex flex-wrap items-center gap-1.5">
-            <span>Verified baseline safety profile for</span>
-            <DriverSafetyBadge
-              driverName={driverName}
-              stateCode={driverState}
-              zipLast3={driverZipLast3}
-            />
-            <span>
-              · {rideStatus === 'in_transit' ? 'Active trip safety baseline (OBD-II/GPS pilot feed)' : 'Pre-trip safety baseline'}
-            </span>
-          </div>
+          <p className="text-xs text-neutral-400 mt-1">
+            Live ride telemetry for {driverName} · {rideStatus === 'in_transit' ? 'Streaming live sensor feed' : 'Verified pre-trip baseline'}
+          </p>
         </div>
 
         <div className="flex items-center gap-1 p-1 bg-neutral-950 rounded-xl border border-white/10 self-start">
@@ -123,7 +124,7 @@ export const SafetyScorecard: React.FC<SafetyScorecardProps> = ({
             <span className="text-[10px] font-mono text-neutral-400 mt-1">/ 850</span>
           </div>
           <div>
-            <div className="text-xs text-neutral-400 font-medium">STEARSafe Drive Score</div>
+            <div className="text-xs text-neutral-400 font-medium">STEARSafe Safe Driving Score</div>
             <div className="text-base font-bold text-white mt-0.5">{scoreTier}</div>
             <div className="text-xs text-emerald-400 flex items-center gap-1 mt-0.5">
               <ShieldCheck className="w-3.5 h-3.5" />

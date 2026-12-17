@@ -1,0 +1,80 @@
+# STEARSafe v2.15.0 — from the line-by-line reading of your old builds (part 1)
+
+Built from the first 25 old files read line by line (your Dec 2 server and app, and the Nov 6 driver files).
+
+## New
+- **My car: service, fuel and range** (driver Settings). Service reminders by odometer (oil 5,000 mi — not for EVs; tire rotation 6,000; brake check 12,000; cabin filter 15,000; coolant 45,000), "due soon" 500 miles before, "I just had this done" (can add the cost to tax expenses). Low fuel/charge alert at 25% / 15% with "Find fuel / charging near me". EV: minutes to 80% on fast vs Level 2, charging tips. All kept on the phone.
+- **Range check before Accept job**: if the job (to pickup + trip + 10% reserve) won't fit the range the driver entered in the last 12 hours, the app asks "Accept anyway?".
+- **Easier to see and hear** (Settings): large text and buttons; how fast the app talks; **noisy car mode** for voice commands (checks the phone's top 3 guesses so commands and the safe word are caught over music, kids or road noise).
+- **Your last 30 days of safety checks**: a bar chart under the safety check (pass / asked to rest / not cleared) with a plain tip, e.g. when most tired checks happen between midnight and 5 AM. No audio is stored.
+- **Kinder break message**: when a check asks you to rest, the phone vibrates, says "pull over somewhere safe for a 15 minute break", and shows **Find a rest stop near me**.
+- **Past trips**: search by place, filter (completed, cancelled, business, service type), date range (7 days, 30 days, this month, this year), and **Book this trip again**.
+- **Company accounts**: a personal (non-business) trip billed to a company now needs a manager's OK, like your old build.
+- **Download my data** (Settings): a copy of everything STEARSafe keeps for your account. A test proves it can only ever return the signed-in person's own records — never a customer list.
+
+## Fixed (old Ring/Alexa code still inside the server)
+- The package "delegate PIN" was shown in the wrong-PIN error and sent to the browser — removed.
+- The Ring link page asked for a password it never checked — now it sends people to sign in to the app.
+- Alexa no longer claims a breathalyzer reading or an in-cabin camera.
+
+## Privacy
+- Your home street address was still the default "scan" address in the older T.E.A.R.S. radio folder — replaced with Campus Martius Park. A STEARSafe test used your zip code — changed.
+
+Tests: 118 unit tests pass, 19 end-to-end checks pass, type-check clean.
+
+## Ring status page (after you shared your live server's output)
+- Removed all made-up sample records (deliveries, package PINs, daycare/park businesses, "1 linked account"). The page now shows only real activity.
+- Privacy policy link for Ring now defaults to https://stearsafe.com/privacy-policy; terms link can be set with TERMS_URL.
+
+## Ring account linking — rebuilt for Ring certification
+Your Ring console said "Unable to deliver authorisation code". The old code could never pass: it didn't keep the tokens, didn't check Ring's nonce, never told Ring the link was done, and its sign-in form accepted any email.
+- **Token Exchange URL** now trades Ring's code at oauth.ring.com within seconds, reads the Ring Account ID, and keeps the tokens encrypted.
+- **Account Link URL** checks Ring's nonce (HMAC with your signing key, 10-minute limit), then sends the person to sign in to STEARSafe for real.
+- After sign-in the app asks "Link your Ring account?" and tells Ring (POST, then PATCH "completed"), as Ring's docs require.
+- Full flow tested end to end with Ring's servers simulated.
+
+## STEARSafe Badges (new) — permanent and temporary ID badges, STEARSafe keeps nothing
+- **Company badge office** on the company’s own device: add a person with photo and role; permanent or temporary (chosen days and hours); good for 1 day to 1 year; **Turn off** instantly; print cards; encrypted backup to the company’s own storage.
+- **Phone badge**: photo, name, role, company, a moving bar and live clock, and a QR code that **changes every 30 seconds** and only works on that worker’s phone. A screenshot or copy fails.
+- **Check a badge**: scan with the camera or paste; shows ✓ or ✗ with plain reasons (forged, expired, wrong day or time, screenshot, turned off, company not trusted). Checks the company’s signed “turned off” list if they publish one.
+- Background checks and tax forms are never in STEARSafe; they go through the company’s own providers.
+- 5 tests of the signing and checking. See BADGES.md.
+
+## More from the line-by-line reading (files 26–34)
+- **"I don't feel well"** medical check (trip emergency panel, or say "Hey STEARSafe, I don't feel well / I have chest pain"): pull over safely, 3 questions with 15 seconds each; "I need help" or no answer texts your emergency contacts your location. Call 911 always on screen. STEARSafe never stops a moving car.
+- **Daily vehicle check** (driver screen): tires, lights, brakes, glass and mirrors, warning lights, leaks, seat belts, doors, clean inside, safety kit, and car seats if offered. Required once every 24 hours before accepting jobs; any problem must be fixed first. Optional photos stay on the phone. "Download last check report" (CDL drivers: keep it as your written inspection report). STEARSafe saves only the time and pass/fail.
+- **My earnings** (driver screen): last 7 or 30 days — total, tips and tip %, trips, daily chart, best day.
+- **Download medical trips for taxes** (rider past trips), next to business trips.
+
+## Rider rewards (the low-cost reward system you chose)
+- Levels from completed rides in the last 12 months: **Bronze 0–4, Silver 5–14, Gold 15–29, Platinum 30–49, Diamond 50+** (your old build's level names).
+- **Silver and up: priority matching** — drivers see your request first (rides for someone who can't drive safely still come first of all).
+- **Free translator day passes**: Gold 1, Platinum 2, Diamond 3 every month. Diamond also tries new features first.
+- No points bank and no cash credit yet, so rewards cost STEARSafe almost nothing. A small ride credit can be added after the pilot shows your margins.
+- Rider screen: "My rewards" card with level, rides, progress to the next level and a "Use a free translator day pass" button. Kept at STEARSafe: only how many free passes were used this month.
+
+## Emergency contacts (your rule)
+- **At least 1 emergency contact is required** to book a ride or accept a job; **up to 5**. New: Settings → Emergency contacts (also still in the SOS screen). Kept on the phone only; numbers go to STEARSafe only at the moment of an alert, to text them, and are never stored.
+
+## More from the reading (files 35–40)
+- **Suggestion box** in Settings for STEARSafe, T.E.A.R.S. Channel, TEA Radio, TEARSafe, The Jeanell Land Odyssey or anything else. Unpaid and voluntary (no reward offered), sent by the person's own email app (STEARSafe stores nothing).
+- **Service reminders by time too** (oil and tires 180 days, brakes and cabin filter 1 year, coolant 2 years) and a **reminder banner** on the driver screen.
+- **Body-clock tip** at 2–6 AM and early afternoon under the safety check.
+- **Repeat this trip**: reminders to book rides you take often (days, time, 10–60 minutes before); tap the reminder to fill in the booking. Kept on the phone; STEARSafe never books by itself.
+- **Report a problem or lost item** on past trips (riders and drivers, 30 days): a lost item reopens messages between rider and driver for 72 hours, without sharing phone numbers; safety and driving reports go to the safety team.
+- **Age rules** (from your Dec 2 identity screen): new accounts pick 18+, 13–17, or under 13. **Under 13: no account** (a parent books for them). **13–17: ride only through a parent's family group** (every ride waits for the parent's OK), can't drive or use car sharing, and **never do ID or face checks**. Only the age group is kept, never a birth date, and it can't be changed later to get around the rules.
+
+## Pets, shared rides, split fares, flight tracking (Dec 17)
+- **Pet rides:** dog, cat or other small animal; size; carrier or leash; two small pets in carriers. **$5 per ride, $4 of it to the driver** (placeholder: change `PET_FEE` in `shared/trip/rideOptions.ts`). Only drivers who turn on **"I accept pets"** see pet rides. **Service animals are never pets:** always free, and every driver must take them.
+- **Shared rides:** "Shared ride: save 20% if we match you." When a driver accepts, the server looks for one more adult going the same way (pickups within 1.5 miles, requested within 10 minutes, no more than 2 extra miles or 35% longer for either rider). Matched: both go to the same driver, **20% comes back to each rider's card**, and the driver earns more for the two. No match: a normal ride at the normal price. Up to 2 people per booking; never with children in car seats, wheelchairs, pets, teens, or anyone either person has blocked. The driver sees the 4 stops in order, and the usual buttons act on the next stop.
+- **Split fare:** after paying, the rider picks 2–4 people and sends each friend a link. Friends pay their share through Stripe (no account needed), and **each share comes back to the rider's card**, once. The driver is always paid in full. STEARSafe keeps only the amount and the ride; nothing about the friends. Group-paid rides can't be split. Links work up to 7 days after the ride.
+- **Flight tracking for airport pickups:** the rider adds a flight number (for example DL 1234). If the flight is early or late, **the pickup moves with it** (20 minutes after landing, 45 for international flights) and both rider and driver get a notice. Needs a FlightAware AeroAPI key in `FLIGHT_API_KEY`; until then the driver still sees the flight number. Only the flight number is sent to FlightAware, and it's wiped 24 hours after the trip.
+- Cancelling never refunds a split share or shared-ride discount twice.
+- **Alexa replies fixed:** an earlier edit had cut off the T.E.A.R.S., TEA Radio, trip history and SOS answers. They're back, without the old "98.7 FM" and made-up Drive Score claims.
+- **No FCC claims anywhere:** "100.1 FM", "98.7 FM", fake call letters and listener counts are gone from STEARSafe, the old radio app and the Odyssey game (your FCC application is shown as dismissed, not licensed).
+
+## From the reading (files 44–45)
+- **Speak for me** (rider, during the trip): tap a phrase or type your own words; the phone says it out loud, or shows it in big letters for the driver. For riders who can't or don't want to speak. Nothing is recorded or sent.
+- **High contrast** and **Less motion** in Settings → Easier to see and hear (kept on the phone).
+- **Family and guest drivers** (My vehicles): invite someone by a one-use link to lock and unlock your Guard-protected car from their own app. Adults only, up to 5, optional end date. They can't see where the car has been, a failed voice safety check still stops them from unlocking, every action shows in your access log, and you can remove them any time.
+- The old "mandatory beneficiary and trustee" form was **not** brought over: STEARSafe holds no money to inherit (driver pay goes straight to the driver's bank), it collected other people's birth dates, addresses and IDs, and it cited a law that doesn't exist.

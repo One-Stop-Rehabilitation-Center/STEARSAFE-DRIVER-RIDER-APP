@@ -1,0 +1,42 @@
+rules_version = '2';
+// STEARSafe v1 — the app only READS. All writes go through the server (server/v1.ts).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function approvedFor(type) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().driverStatus == 'approved'
+        && type in me().approvedDriverTypes;
+    }
+
+    // Your own profile only.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Jobs: the rider and assigned driver can read their job.
+    // Approved drivers can read open (paid, unassigned) jobs of the types they're approved for.
+    match /jobs/{jobId} {
+      allow read: if signedIn() && (
+        resource.data.riderId == request.auth.uid
+        || resource.data.driverId == request.auth.uid
+        || (resource.data.status == 'requested' && approvedFor(resource.data.type))
+      );
+      allow write: if false;
+    }
+
+    // SOS logs: never readable from the app.
+    match /sos/{id} {
+      allow read, write: if false;
+    }
+
+    // Everything else (including the old public safety_beacons / sos_emergency_logs) is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

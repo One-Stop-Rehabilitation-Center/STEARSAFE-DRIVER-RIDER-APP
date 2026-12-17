@@ -25,12 +25,7 @@ import {
   Phone,
   Accessibility,
   Mic,
-  Video,
-  Lock,
-  Truck,
-  Utensils,
-  Star,
-  Globe
+  Video
 } from 'lucide-react';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { TearsChannelModal } from './components/TearsChannelModal';
@@ -57,56 +52,8 @@ import { SafetyScorecard } from './components/SafetyScorecard';
 import { TripProgressStepper } from './components/TripProgressStepper';
 import { SmartEcosystemModal } from './components/SmartEcosystemModal';
 import { TripHistoryPortal } from './components/TripHistoryPortal';
-import { TncLicensedOperatorHeadline } from './components/TncLicensedOperatorHeadline';
-import { MichiganTncLicenseModal } from './components/MichiganTncLicenseModal';
-import { RiderSafetyToolkit } from './components/RiderSafetyToolkit';
-import { VehicleGuardModal } from './components/VehicleGuardModal';
-import { CommercialDispatchHubModal } from './components/CommercialDispatchHubModal';
-import { FoodSafetyHubModal } from './components/FoodSafetyHubModal';
-import { PostTripRatingAndSplitModal } from './components/PostTripRatingAndSplitModal';
-import { DriverVehicleToolsModal } from './components/DriverVehicleToolsModal';
-import { RiderExtrasHubModal } from './components/RiderExtrasHubModal';
-import { MichiganRoadWeatherRadar } from './components/MichiganRoadWeatherRadar';
-import { RidePushAlertsBar } from './components/RidePushAlertsBar';
-import { DriverSafetyBadge } from './components/DriverSafetyBadge';
-import {
-  CommunityGiveBackCard,
-  COMMUNITY_DISCOUNT_OPTIONS,
-} from './components/CommunityGiveBackCard';
-import {
-  RingCamHudOverlay,
-  RingCamToggleChip,
-} from './components/RingCamHudOverlay';
-import { ActiveSosRingIncident } from './types/sosRing';
-import { CompanyBadgeOfficeView } from './components/CompanyBadgeOfficeView';
-import { StearSafeTaxPortalView } from './components/StearSafeTaxPortalView';
-import { RideOptionsPanel } from './components/RideOptionsPanel';
-import {
-  getAnimalRideFee,
-  type RideOptionsState,
-} from './utils/rideOptionsRules';
-import { formatDriverPublicName } from './utils/driverPrivacyIdentity';
-import {
-  dispatchRidePushNotification,
-  type DispatchedPushRecord,
-} from './utils/webPushClient';
-import type { CabinInventoryItem } from './components/DriverCabinInventoryCard';
 import type { TripServiceType } from './types/ringAndTrips';
-
-interface RepeatDriverOption {
-  driverId: string;
-  driverName: string;
-  stateCode?: string;
-  zipLast3?: string;
-  zoneCode?: string;
-  zoneColorName?: string;
-  zoneColorHex?: string;
-  vehicleModel: string;
-  rating: number;
-  acceptSameDriverRequests: boolean;
-  lastRodeWithRiderDate: string;
-  tripsTogetherLastYear: number;
-}
+import { apiUrl } from './lib/api';
 
 interface RideBooking {
   pickup: string;
@@ -119,33 +66,17 @@ interface RideBooking {
   status: 'idle' | 'matching' | 'in_transit' | 'completed';
   price: string;
   driverName: string;
-  driverState: string;
-  driverZipLast3: string;
   driverRating: number;
   vehicleModel: string;
   eta: string;
 }
 
 export default function App() {
-  // Primary standalone app is STEARSafe Mobility; Badge Office, TEARS TV, TEA Radio & My Channel are accessible options
-  const [initialBadgeToken] = useState<string>(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      return params.get('badge')?.trim() || '';
-    }
-    return '';
-  });
-
-  const [pwaMode, setPwaMode] = useState<'mobility' | 'badge_office' | 'tax_portal' | 'tears_tv' | 'tea_radio' | 'my_channel'>(() => {
+  // Primary standalone app is STEARSafe Mobility; TEARS TV, TEA Radio & My Channel are accessible options
+  const [pwaMode, setPwaMode] = useState<'mobility' | 'tears_tv' | 'tea_radio' | 'my_channel'>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const view = params.get('view');
-      if (params.get('badge') || view === 'badges' || view === 'badge' || view === 'badge_office') {
-        return 'badge_office';
-      }
-      if (view === 'tax' || view === 'tax_portal' || view === 'tax_prep') {
-        return 'tax_portal';
-      }
       if (view === 'tv') return 'tears_tv';
       if (view === 'radio') return 'tea_radio';
       if (view === 'mychannel' || view === 'channel' || view === 'studio') return 'my_channel';
@@ -169,84 +100,17 @@ export default function App() {
   const [showRegistrationModal, setShowRegistrationModal] = useState<boolean>(false);
   const [showContractModal, setShowContractModal] = useState<boolean>(false);
   const [showSmartEcoModal, setShowSmartEcoModal] = useState<boolean>(false);
-  const [showTncModal, setShowTncModal] = useState<boolean>(false);
-  const [showVehicleGuardModal, setShowVehicleGuardModal] = useState<boolean>(false);
-  const [showCommercialHubModal, setShowCommercialHubModal] = useState<boolean>(false);
-  const [showFoodSafetyModal, setShowFoodSafetyModal] = useState<boolean>(false);
-  const [showPostTripModal, setShowPostTripModal] = useState<boolean>(false);
-  const [showDriverToolsModal, setShowDriverToolsModal] = useState<boolean>(false);
-  const [showRiderExtrasModal, setShowRiderExtrasModal] = useState<boolean>(false);
-  const [riderExtrasInitialTab, setRiderExtrasInitialTab] = useState<'language' | 'loyalty' | 'suggestions' | 'privacy'>('language');
-  const [selectedLanguage, setSelectedLanguage] = useState<string>('en');
-  const [translatorPassActive, setTranslatorPassActive] = useState<boolean>(false);
-  const [cabinInventory, setCabinInventory] = useState<CabinInventoryItem[]>([]);
-  const [selectedExtraIds, setSelectedExtraIds] = useState<string[]>([]);
-  const [communityDiscountGroup, setCommunityDiscountGroup] = useState<string>('none');
-  const [giveBackRefreshKey, setGiveBackRefreshKey] = useState<number>(0);
-  const [pastDrivers, setPastDrivers] = useState<RepeatDriverOption[]>([]);
-  const [preferredDriverId, setPreferredDriverId] = useState<string>('');
-  const [qrFavoriteDriverIds, setQrFavoriteDriverIds] = useState<string[]>(['DRV-104']);
-  const [activeQrReferralBanner, setActiveQrReferralBanner] = useState<{
-    driverId: string;
-    driverPublicName: string;
-    zoneCode: string;
-    referralCode: string;
-    message: string;
-    welcomeCreditUsd: number;
-  } | null>(null);
-  const [qrReferralInput, setQrReferralInput] = useState<string>('');
-  const [dispatchMatchNotice, setDispatchMatchNotice] = useState<string | null>(null);
-  const [recentPushAlerts, setRecentPushAlerts] = useState<DispatchedPushRecord[]>([]);
-  const [zeroToleranceReportId, setZeroToleranceReportId] = useState<string | null>(null);
-  const [showRingCamOverlay, setShowRingCamOverlay] = useState<boolean>(true);
-  const [activeSosIncident, setActiveSosIncident] = useState<ActiveSosRingIncident | null>(null);
-  const [sosElapsedSec, setSosElapsedSec] = useState<number>(0);
-  const [sosOpenPanelCount, setSosOpenPanelCount] = useState<number>(0);
-  const [sosResolveCount, setSosResolveCount] = useState<number>(0);
   const [smartEcoInitialTab, setSmartEcoInitialTab] = useState<'tv_alexa' | 'ring' | 'adp' | 'store_kit'>('tv_alexa');
   const [tripHistoryRefreshKey, setTripHistoryRefreshKey] = useState<number>(0);
-  const [rideOptions, setRideOptions] = useState<RideOptionsState>({
-    animalMode: 'none',
-    sharedRideRequested: false,
-    hasChildCarSeat: false,
-    hasBlockedRiderConflict: false,
-    splitFareEnabled: false,
-    splitTotalPeople: 2,
-    flightNumber: '',
-  });
   const bookingCardRef = useRef<HTMLDivElement | null>(null);
 
-  const handleSosIncidentChange = useCallback(
-    (incident: ActiveSosRingIncident | null, elapsedSec: number) => {
-      setActiveSosIncident(incident);
-      setSosElapsedSec(elapsedSec);
-      if (incident?.status === 'active') {
-        setShowRingCamOverlay(true);
-      }
-    },
-    []
-  );
-
   // Ephemeral User Identity State (Zero Local-Device Honeypot Storage)
-  const [userProfile, setUserProfile] = useState<UserProfile | null>({
-    isRegistered: true,
-    fullName: 'Jeanell Detroit',
-    email: 'support@tearschannel.online',
-    phone: '(313) 510-3610',
-    dob: '1992-06-15',
-    age: 34,
-    isAdult: true,
-    accountType: 'adult_independent',
-    govtIdType: 'driver_license',
-    govtIdNumber: 'STRIPE-ID-VERIFIED',
-    faceVerified: true,
-    govtIdVerified: true,
-    verifiedAt: new Date().toISOString(),
-  });
+  // No one is signed in until they create an account.
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 
   // Booking & Ride State
   const [rideState, setRideState] = useState<RideBooking>({
-    pickup: 'Downtown Detroit, MI',
+    pickup: 'STEARSafe Detroit HQ (Woodward Ave)',
     destination: 'Detroit Metro Airport (DTW)',
     vehicleType: 'human',
     serviceType: 'standard',
@@ -254,10 +118,8 @@ export default function App() {
     corporatePurpose: 'business',
     isCorporateAuthorized: false,
     status: 'idle',
-    price: '$26.46',
-    driverName: 'Jeanell L.',
-    driverState: 'MI',
-    driverZipLast3: '201',
+    price: '$24.50',
+    driverName: 'Jeanell (STEARSafe Elite Pilot)',
     driverRating: 5.0,
     vehicleModel: '2024 Chevrolet Bolt EV (Plate: STR-SAFE)',
     eta: '4 mins',
@@ -273,42 +135,6 @@ export default function App() {
     const view = params.get('view');
     const protocolRaw = params.get('protocol');
     const sharedText = params.get('share_text') || params.get('share_title') || '';
-    const verifyDriverParam = params.get('verify_driver');
-    const refParam = params.get('ref');
-    const prefParam = params.get('pref');
-
-    if (verifyDriverParam || refParam) {
-      setPwaMode('mobility');
-      setIsDriverMode(false);
-      fetch('/api/driver/qr-referrals/scan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          driverId: verifyDriverParam || undefined,
-          referralCode: refParam || undefined,
-          scanType: prefParam === '1' ? 'new_rider_referral' : 'existing_rider_favorite',
-          actorName: 'New Rider',
-        }),
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (!data?.driver) return;
-          setPreferredDriverId(data.driver.driverId);
-          if (Array.isArray(data.favoriteDriverIds)) {
-            setQrFavoriteDriverIds(data.favoriteDriverIds);
-          }
-          setActiveQrReferralBanner({
-            driverId: data.driver.driverId,
-            driverPublicName: data.driver.driverName,
-            zoneCode: data.driver.zoneCode,
-            referralCode: data.attribution?.referralCode || refParam || '',
-            message: data.message,
-            welcomeCreditUsd: data.attribution?.riderWelcomeCreditUsd ?? 10,
-          });
-          setNotification(data.message);
-        })
-        .catch(() => {});
-    }
 
     if (view === 'driver') {
       setPwaMode('mobility');
@@ -317,9 +143,6 @@ export default function App() {
       setPwaMode('mobility');
       setSmartEcoInitialTab('ring');
       setShowSmartEcoModal(true);
-    } else if (view === 'tnc') {
-      setPwaMode('mobility');
-      setShowTncModal(true);
     }
 
     if (sharedText.trim().length > 0) {
@@ -336,9 +159,6 @@ export default function App() {
       } else if (normalized.includes('ring')) {
         setSmartEcoInitialTab('ring');
         setShowSmartEcoModal(true);
-      } else if (normalized.includes('tnc')) {
-        setPwaMode('mobility');
-        setShowTncModal(true);
       } else if (normalized.includes('tv')) {
         setPwaMode('tears_tv');
       } else if (normalized.includes('radio')) {
@@ -390,13 +210,6 @@ export default function App() {
         setShowPlatformModal(false);
         setShowRegistrationModal(false);
         setShowContractModal(false);
-        setShowTncModal(false);
-        setShowVehicleGuardModal(false);
-        setShowCommercialHubModal(false);
-        setShowFoodSafetyModal(false);
-        setShowPostTripModal(false);
-        setShowDriverToolsModal(false);
-        setShowRiderExtrasModal(false);
         return;
       }
 
@@ -501,8 +314,8 @@ export default function App() {
     if ('mediaSession' in navigator) {
       if (pwaMode === 'tea_radio') {
         navigator.mediaSession.metadata = new MediaMetadata({
-          title: 'Detroit Evening Groove & Traffic Safety Live',
-          artist: 'TEA Radio 24/7 Online Stream · Detroit',
+          title: 'Signed, Sealed, Delivered (I’m Yours)',
+          artist: 'Stevie Wonder • TEA Radio 98.7 FM',
           album: 'T.E.A.R.S. Network Detroit',
           artwork: [
             { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
@@ -560,105 +373,11 @@ export default function App() {
     [speakText]
   );
 
-  // Sync Driver Cabin Inventory & 1-Year Same-Driver Preferences whenever viewing Rider Dashboard
-  useEffect(() => {
-    if (pwaMode !== 'mobility' || isDriverMode) return;
-    fetch('/api/driver/cabin-inventory', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (Array.isArray(data?.items)) setCabinInventory(data.items);
-      })
-      .catch(() => {});
-    fetch('/api/driver/repeat-rider-prefs', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (Array.isArray(data?.drivers)) setPastDrivers(data.drivers);
-      })
-      .catch(() => {});
-    fetch('/api/driver/qr-referrals', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (Array.isArray(data?.favoriteDriverIds)) {
-          setQrFavoriteDriverIds(data.favoriteDriverIds);
-        }
-      })
-      .catch(() => {});
-  }, [pwaMode, isDriverMode]);
-
-  const handleApplyDriverQrReferral = useCallback(
-    async (
-      codeOrDriverId: string,
-      scanType: 'new_rider_referral' | 'existing_rider_favorite' = 'new_rider_referral'
-    ) => {
-      const cleaned = codeOrDriverId.trim();
-      if (!cleaned) return;
-      try {
-        const res = await fetch('/api/driver/qr-referrals/scan', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            driverId: cleaned.startsWith('DRV-') ? cleaned : undefined,
-            referralCode: cleaned,
-            scanType,
-            actorName: userProfile?.fullName || 'Verified Rider',
-          }),
-        });
-        const data = await res.json();
-        if (res.ok && data.driver) {
-          setPreferredDriverId(data.driver.driverId);
-          if (Array.isArray(data.favoriteDriverIds)) {
-            setQrFavoriteDriverIds(data.favoriteDriverIds);
-          }
-          setActiveQrReferralBanner({
-            driverId: data.driver.driverId,
-            driverPublicName: data.driver.driverName,
-            zoneCode: data.driver.zoneCode,
-            referralCode: data.attribution?.referralCode || cleaned,
-            message: data.message,
-            welcomeCreditUsd: data.attribution?.riderWelcomeCreditUsd ?? 0,
-          });
-          setQrReferralInput('');
-          setIsDriverMode(false);
-          setPwaMode('mobility');
-          showToast(data.message, true);
-          setTimeout(() => {
-            bookingCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }, 150);
-        }
-      } catch {
-        showToast('Could not match driver QR referral code right now.', false);
-      }
-    },
-    [userProfile, showToast]
-  );
-
-  const selectedCabinExtrasTotal = cabinInventory
-    .filter((item) => selectedExtraIds.includes(item.id) && item.available && item.quantity > 0)
-    .reduce((sum, item) => sum + (item.pricingMode === 'paid' ? item.price : 0), 0);
-
-  const baseNumericFare = Number(rideState.price.replace(/[^0-9.]/g, '')) || 26.46;
-  const activeCommunityDiscount =
-    COMMUNITY_DISCOUNT_OPTIONS.find((c) => c.id === communityDiscountGroup) || null;
-  const communityDiscountAmount = activeCommunityDiscount
-    ? Number((baseNumericFare * 0.05).toFixed(2))
-    : 0;
-  const netBaseFare = Number((baseNumericFare - communityDiscountAmount).toFixed(2));
-  const animalRideFee = getAnimalRideFee(rideOptions.animalMode).riderFeeUsd;
-  const totalWithExtras = Number(
-    (netBaseFare + selectedCabinExtrasTotal + animalRideFee).toFixed(2)
-  );
-
-  const toggleCabinExtra = (id: string) => {
-    setSelectedExtraIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
-  // Handle ride request action (with Same-Driver Opt-In/Opt-Out & 1-Year IRS/TNC Log Match)
-  const handleRequestRide = useCallback(async () => {
-    if (!userProfile?.isRegistered || !userProfile?.faceVerified || !userProfile?.govtIdVerified) {
+  // Handle ride request action
+  const handleRequestRide = useCallback(() => {
+    if (!userProfile?.isRegistered) {
       setShowRegistrationModal(true);
-      showToast('Account verification required: Complete your profile or optional Stripe Identity check before booking.', true);
+      showToast('Please create your STEARSafe account before booking a ride.', true);
       return;
     }
 
@@ -673,86 +392,16 @@ export default function App() {
     }
 
     setRideState((prev) => ({ ...prev, status: 'matching' }));
-    setDispatchMatchNotice(null);
-
-    let assignedName = formatDriverPublicName(rideState.driverName);
-    let assignedState = rideState.driverState || 'MI';
-    let assignedZipLast3 = rideState.driverZipLast3 || '201';
-    let assignedVehicle = rideState.vehicleModel;
-    let matchNotice = 'Connecting to nearest certified STEARSafe driver...';
-
-    try {
-      const matchRes = await fetch('/api/trips/request-driver-match', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          requestedDriverId: preferredDriverId || undefined,
-          referralCode: activeQrReferralBanner?.referralCode || undefined,
-          riderName: userProfile.fullName,
-        }),
-      });
-      if (matchRes.ok) {
-        const matchData = await matchRes.json();
-        if (matchData.assignedDriver) {
-          assignedName = formatDriverPublicName(matchData.assignedDriver.driverName);
-          assignedState = matchData.assignedDriver.stateCode || 'MI';
-          assignedZipLast3 = matchData.assignedDriver.zipLast3 || '201';
-          assignedVehicle = matchData.assignedDriver.vehicleModel;
-        }
-        if (matchData.riderNotice) {
-          matchNotice = matchData.riderNotice;
-          setDispatchMatchNotice(matchData.riderNotice);
-        }
-      }
-    } catch {
-      // Fallback to default local driver assignment if offline
-    }
-
-    showToast(matchNotice, true);
-
-    // Fire real-time Web Push: Ride Matched
-    dispatchRidePushNotification({
-      eventType: 'ride_matched',
-      driverName: assignedName,
-      driverState: assignedState,
-      driverZipLast3: assignedZipLast3,
-      vehicleModel: assignedVehicle,
-      pickup: rideState.pickup,
-      destination: rideState.destination,
-      eta: rideState.eta,
-    }).then((rec) => {
-      if (rec) setRecentPushAlerts((prev) => [rec, ...prev].slice(0, 10));
-    });
+    showToast('Connecting to nearest certified STEARSafe driver...', true);
 
     setTimeout(() => {
-      setRideState((prev) => ({
-        ...prev,
-        driverName: assignedName,
-        driverState: assignedState,
-        driverZipLast3: assignedZipLast3,
-        vehicleModel: assignedVehicle,
-        status: 'in_transit',
-      }));
-      setShowRingCamOverlay(true);
+      setRideState((prev) => ({ ...prev, status: 'in_transit' }));
       showToast(
-        `Driver ${assignedName} (${assignedState}-${assignedZipLast3}) is on the way in a ${assignedVehicle}. ETA is ${rideState.eta}.`,
+        `Driver ${rideState.driverName} is on the way in a ${rideState.vehicleModel}. ETA is ${rideState.eta}.`,
         true
       );
-      // Fire real-time Web Push: Driver Approaching / Arriving
-      dispatchRidePushNotification({
-        eventType: 'driver_arriving',
-        driverName: assignedName,
-        driverState: assignedState,
-        driverZipLast3: assignedZipLast3,
-        vehicleModel: assignedVehicle,
-        pickup: rideState.pickup,
-        destination: rideState.destination,
-        eta: '2 mins',
-      }).then((rec) => {
-        if (rec) setRecentPushAlerts((prev) => [rec, ...prev].slice(0, 10));
-      });
     }, 2500);
-  }, [userProfile, rideState, preferredDriverId, showToast]);
+  }, [userProfile, rideState, showToast]);
 
   const handleCancelRide = () => {
     setRideState((prev) => ({ ...prev, status: 'idle' }));
@@ -763,50 +412,18 @@ export default function App() {
     setRideState((prev) => ({ ...prev, status: 'completed' }));
     showToast('You have arrived safely at your destination. Trip logged with STEARSafe Drive Score.', true);
 
-    // Fire real-time Web Push: Trip Completed
-    dispatchRidePushNotification({
-      eventType: 'trip_completed',
-      driverName: rideState.driverName,
-      driverState: rideState.driverState,
-      driverZipLast3: rideState.driverZipLast3,
-      vehicleModel: rideState.vehicleModel,
-      pickup: rideState.pickup,
-      destination: rideState.destination,
-    }).then((rec) => {
-      if (rec) setRecentPushAlerts((prev) => [rec, ...prev].slice(0, 10));
-    });
-
     try {
-      if (activeCommunityDiscount && communityDiscountAmount > 0) {
-        await fetch('/api/community/giveback', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'ride_5pct_giveback',
-            categoryId: activeCommunityDiscount.id,
-            baseFare: baseNumericFare,
-          }),
-        });
-        setGiveBackRefreshKey((k) => k + 1);
-      }
-
-      const res = await fetch('/api/trips', {
+      const res = await fetch(apiUrl('/api/trips'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           pickup: rideState.pickup,
           destination: rideState.destination,
           driverName: rideState.driverName,
-          driverState: rideState.driverState,
-          driverZipLast3: rideState.driverZipLast3,
           vehicleModel: rideState.vehicleModel,
-          fare: `$${totalWithExtras.toFixed(2)}`,
+          fare: rideState.price,
           serviceType: rideState.serviceType,
           ficoDriveScore: 824,
-          communityDiscountGroup: activeCommunityDiscount?.id,
-          communityDiscountLabel: activeCommunityDiscount?.label,
-          communityDiscountAmount: communityDiscountAmount || undefined,
-          oneStopDonationCredit: communityDiscountAmount || undefined,
         }),
       });
       if (res.ok) {
@@ -818,48 +435,7 @@ export default function App() {
 
     setTimeout(() => {
       setRideState((prev) => ({ ...prev, status: 'idle' }));
-      setShowPostTripModal(true);
-    }, 1800);
-  };
-
-  const handleDownloadMyData = () => {
-    const payload = {
-      exportedAt: new Date().toISOString(),
-      privacyNotice:
-        'STEARSafe Zero-Honeypot Export: No face images, government ID photos, or voice recordings are stored by STEARSafe.',
-      account: userProfile
-        ? {
-            fullName: userProfile.fullName,
-            email: userProfile.email,
-            accountType: userProfile.accountType,
-            faceVerified: userProfile.faceVerified,
-            govtIdVerified: userProfile.govtIdVerified,
-            medicalMaskAccommodation: Boolean(userProfile.medicalMaskAccommodation),
-          }
-        : null,
-      preferences: {
-        language: selectedLanguage,
-        translatorPassActive,
-        voiceAssistance: activeVoiceAssistance,
-        smartTvMode,
-      },
-      activeRouteSnapshot: {
-        pickup: rideState.pickup,
-        destination: rideState.destination,
-        serviceType: rideState.serviceType,
-        upfrontFare: rideState.price,
-      },
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `stearsafe-my-data-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    showToast('Your STEARSafe privacy data JSON export has been downloaded.', false);
+    }, 3500);
   };
 
   const handleRebookRoute = (
@@ -904,7 +480,7 @@ export default function App() {
       showToast('Voice command executed: Opened STEARSafe Driver Cockpit.', true);
       return;
     }
-    if (cmd.includes('radio') || cmd.includes('music') || cmd.includes('tea radio')) {
+    if (cmd.includes('radio') || cmd.includes('music') || cmd.includes('98.7')) {
       setPwaMode('tea_radio');
       showToast('Voice command executed: Tuned to TEA Radio Detroit.', true);
       return;
@@ -923,32 +499,6 @@ export default function App() {
     showToast(`Voice command received: "${rawCommand}"`, true);
   };
 
-  // Handle Michigan Zero-Tolerance Impaired Driver Report
-  const handleZeroToleranceReport = async () => {
-    try {
-      const res = await fetch('/api/safety/zero-tolerance-report', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          driverName: rideState.driverName,
-          tripReference: `TRIP-${rideState.serviceType.toUpperCase()}`,
-          reason: 'Rider submitted Michigan Zero-Tolerance suspected driver impairment report.',
-        }),
-      });
-      const data = await res.json();
-      if (res.ok && data.report?.id) {
-        setZeroToleranceReportId(data.report.id);
-        setRideState((prev) => ({ ...prev, status: 'idle' }));
-        showToast(
-          `Zero-Tolerance Report ${data.report.id} filed. Driver placed on immediate dispatch hold pending human review.`,
-          true
-        );
-      }
-    } catch {
-      showToast('Zero-Tolerance safety line: call (313) 510-3610 immediately for urgent driver safety hold.', true);
-    }
-  };
-
   // Handle My Apps selection
   const handleSelectApp = (appId: string) => {
     if (appId === 'APP-02') {
@@ -956,15 +506,9 @@ export default function App() {
       speakText('Switching to T.E.A.R.S. Channel 24/7 Live Television.');
     } else if (appId === 'APP-03') {
       setPwaMode('tea_radio');
-      speakText('Switching to TEA Radio 24/7 Online Stream.');
-    } else if (appId === 'APP-06') {
-      setShowVehicleGuardModal(true);
-      speakText('Opening STEARSafe Vehicle Guard Portal.');
+      speakText('Switching to TEA Radio Network.');
     } else if (appId === 'APP-10') {
       setShowProjectionsModal(true);
-    } else if (appId === 'APP-11') {
-      setShowCommercialHubModal(true);
-      speakText('Opening STEARSafe Commercial Dispatch and Tax Prep Hub.');
     } else {
       const app = ALL_APPS.find((a) => a.id === appId);
       showToast(`Opening ${app?.name || appId} in standalone mode.`, true);
@@ -986,11 +530,12 @@ export default function App() {
             aria-label="STEARSafe Home"
           >
             <img
-              src="/stearsafe-logo-512.png"
-              alt="S.T.E.A.R.S. SAFE Official Medallion Icon"
-              className="w-10 h-10 rounded-full object-cover shrink-0 ring-1 ring-white/25 shadow-sm"
+              src="/assets/aistudio/512_512_tears_logo_dd2c59df.png"
+              alt="STEARSafe Seal"
+              referrerPolicy="no-referrer"
+              className="w-10 h-10 object-contain shrink-0"
               onError={(e) => {
-                (e.target as HTMLImageElement).src = '/pwa-512x512.png';
+                (e.target as HTMLImageElement).src = '/tears-logo-512.png';
               }}
             />
             <span className="text-lg font-bold tracking-tight text-white whitespace-nowrap">
@@ -1011,35 +556,7 @@ export default function App() {
                   : 'border-transparent text-neutral-400 hover:text-white'
               }`}
             >
-              Rides &amp; Safety
-            </button>
-
-            <button
-              onClick={() => {
-                setPwaMode('badge_office');
-                speakText('Opened STEARSafe Zero-Honeypot Company Badge Office and Scanner.');
-              }}
-              className={`min-h-[44px] px-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
-                pwaMode === 'badge_office'
-                  ? 'border-emerald-400 text-emerald-300 font-semibold'
-                  : 'border-transparent text-neutral-400 hover:text-white'
-              }`}
-            >
-              Badge Office
-            </button>
-
-            <button
-              onClick={() => {
-                setPwaMode('tax_portal');
-                speakText('Opened STEARSafe Anti-Fraud Tax Preparation Portal for personal, business, and bank products.');
-              }}
-              className={`min-h-[44px] px-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
-                pwaMode === 'tax_portal'
-                  ? 'border-cyan-400 text-cyan-300 font-semibold'
-                  : 'border-transparent text-neutral-400 hover:text-white'
-              }`}
-            >
-              Tax Prep
+              Rides & Safety
             </button>
 
             <button
@@ -1092,26 +609,8 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Zone 3: Global Translator (All Apps) + Floating SOS EMERGENCY Button + Install */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setRiderExtrasInitialTab('language');
-                setShowRiderExtrasModal(true);
-                speakText('Opened Translator and Language Settings.');
-              }}
-              aria-label="Open Translator and Language Settings"
-              title="Translator & Language Selector (Available in All Apps)"
-              className="min-h-[44px] px-3 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Globe className="w-4 h-4 text-indigo-300 shrink-0" />
-              <span className="hidden sm:inline">Translator</span>
-              <span className="font-mono uppercase text-[10px] text-indigo-300">
-                ({selectedLanguage})
-              </span>
-            </button>
-
+          {/* Zone 3: Primary Action — Floating SOS EMERGENCY Button + Install */}
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               onClick={() => {
                 setSosTriggerCount((c) => c + 1);
@@ -1134,8 +633,6 @@ export default function App() {
       <div className="md:hidden bg-[#090e1c] border-b border-white/10 px-3 py-2 flex items-center gap-2 overflow-x-auto">
         {[
           { id: 'mobility' as const, label: 'STEARSafe Rides', icon: Car },
-          { id: 'badge_office' as const, label: 'Badge Office', icon: BadgeCheck },
-          { id: 'tax_portal' as const, label: 'Tax Prep', icon: FileText },
           { id: 'tears_tv' as const, label: 'T.E.A.R.S. TV', icon: Tv },
           { id: 'tea_radio' as const, label: 'TEA Radio', icon: Radio },
           { id: 'my_channel' as const, label: 'My Channel', icon: RadioTower },
@@ -1279,12 +776,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Michigan Licensed TNC Operator Authority Strip */}
-            <TncLicensedOperatorHeadline
-              onOpenModal={() => setShowTncModal(true)}
-              speakText={speakText}
-            />
-
             {/* Billboard Showcase */}
             <BillboardShowcase
               onOpenRegister={() => setShowRegistrationModal(true)}
@@ -1299,12 +790,6 @@ export default function App() {
                 onOpenAppSuite={() => setShowAppSuiteModal(true)}
                 onTriggerSOS={() => setSosTriggerCount((c) => c + 1)}
                 onOpenSmartEco={() => openEcosystemHub('tv_alexa')}
-                onOpenVehicleGuard={() => setShowVehicleGuardModal(true)}
-                onOpenCommercialHub={() => setShowCommercialHubModal(true)}
-                onOpenDriverTools={() => setShowDriverToolsModal(true)}
-                onSimulateRiderQrScan={({ referralCode }) =>
-                  handleApplyDriverQrReferral(referralCode, 'new_rider_referral')
-                }
                 speakText={speakText}
               />
             ) : (
@@ -1316,14 +801,12 @@ export default function App() {
                     destination={rideState.destination}
                     eta={rideState.eta}
                     driverName={rideState.driverName}
-                    driverState={rideState.driverState}
-                    driverZipLast3={rideState.driverZipLast3}
                     onCompleteTrip={handleCompleteTrip}
                   />
                 )}
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                  {/* Left Column: Live Ride Map HUD + Safety Scorecard (FICO Drive Score) */}
+                  {/* Left Column: Live Ride Map HUD + Safety Scorecard (STEARSafe Drive Score) */}
                   <section className="lg:col-span-7 flex flex-col gap-6">
                     <div className="relative w-full min-h-[340px] bg-neutral-950 border border-white/10 rounded-3xl overflow-hidden flex flex-col justify-between p-5">
                       <div
@@ -1336,55 +819,28 @@ export default function App() {
 
                       <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-300">
                         <span className="font-medium">GPS Live · Detroit Woodward Corridor</span>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <RingCamToggleChip
-                            isExpanded={showRingCamOverlay}
-                            isSosRecording={activeSosIncident?.status === 'active'}
-                            onClick={() => setShowRingCamOverlay((v) => !v)}
-                          />
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => openEcosystemHub('ring')}
+                          className="font-mono text-blue-300 hover:text-blue-200 inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Video className="w-3.5 h-3.5 text-cyan-400" />
+                          <span>Ring In-Cabin + Exterior Cam Ready</span>
+                        </button>
                       </div>
 
-                      {/* Simulated Live Ring In-Cabin, Exterior & SOS Nearby Camera Feed Overlay directly inside Map HUD */}
-                      <RingCamHudOverlay
-                        rideStatus={rideState.status}
-                        driverName={rideState.driverName}
-                        driverState={rideState.driverState}
-                        driverZipLast3={rideState.driverZipLast3}
-                        vehicleModel={rideState.vehicleModel}
-                        pickup={rideState.pickup}
-                        destination={rideState.destination}
-                        isExpanded={showRingCamOverlay}
-                        activeSosIncident={activeSosIncident}
-                        sosElapsedSec={sosElapsedSec}
-                        onToggleExpand={() => setShowRingCamOverlay((v) => !v)}
-                        onTriggerSOS={() => setSosTriggerCount((c) => c + 1)}
-                        onOpenSosPanel={() => setSosOpenPanelCount((c) => c + 1)}
-                        onResolveSosIncident={() => setSosResolveCount((c) => c + 1)}
-                        onOpenRingHub={() => openEcosystemHub('ring')}
-                      />
-
-                      <div className="relative z-10 flex flex-col items-center justify-center my-4">
-                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-600 to-blue-600 border border-cyan-300/60 flex items-center justify-center text-white shadow-xl">
+                      <div className="relative z-10 flex flex-col items-center justify-center my-6">
+                        <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-cyan-600 to-blue-600 border border-cyan-300/60 flex items-center justify-center text-white shadow-xl">
                           {rideState.vehicleType === 'autonomous' ? (
-                            <Bot className="w-7 h-7" />
+                            <Bot className="w-8 h-8" />
                           ) : (
-                            <Car className="w-7 h-7" />
+                            <Car className="w-8 h-8" />
                           )}
                         </div>
-                        <div className="mt-2.5 text-center space-y-1.5">
+                        <div className="mt-3 text-center">
                           <div className="text-base font-bold text-white">{rideState.vehicleModel}</div>
-                          <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-neutral-400">
-                            <span>Driver:</span>
-                            <DriverSafetyBadge
-                              driverName={rideState.driverName}
-                              stateCode={rideState.driverState}
-                              zipLast3={rideState.driverZipLast3}
-                            />
-                            <span>· ★{rideState.driverRating.toFixed(1)}</span>
-                          </div>
-                          <div className="text-[10px] text-neutral-500">
-                            Safety Privacy: First Name + Last Initial &amp; Local State/ZIP-3 Color Code only (T.E.A.R.S.afe Standard)
+                          <div className="text-xs text-neutral-400 mt-0.5">
+                            Pilot: {rideState.driverName} · {rideState.driverRating.toFixed(1)} Rating
                           </div>
                         </div>
                       </div>
@@ -1400,32 +856,18 @@ export default function App() {
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="text-xs text-neutral-400">
-                            {activeCommunityDiscount
-                              ? 'Estimated Fare (-5% Give-Back)'
-                              : 'Estimated Fare'}
-                          </div>
+                          <div className="text-xs text-neutral-400">Estimated Fare</div>
                           <div className="text-lg font-bold font-mono tabular-nums text-emerald-400">
-                            ${totalWithExtras.toFixed(2)}
+                            {rideState.price}
                           </div>
-                          {activeCommunityDiscount && (
-                            <div className="text-[10px] font-mono text-emerald-300">
-                              Saved ${communityDiscountAmount.toFixed(2)} · One Stop Rehab Credit
-                            </div>
-                          )}
                         </div>
                       </div>
                     </div>
 
-                    {/* LIVE MICHIGAN ROAD WEATHER & TRAFFIC HAZARD RADAR (OFFICIAL NOAA/NWS + MDOT) */}
-                    <MichiganRoadWeatherRadar />
-
-                    {/* Live Safety Scorecard & FICO® Drive Score (Recharts Telemetry) */}
+                    {/* Live Safety Scorecard & STEARSafe Drive Score (Recharts Telemetry) */}
                     <SafetyScorecard
                       rideStatus={rideState.status}
                       driverName={rideState.driverName}
-                      driverState={rideState.driverState}
-                      driverZipLast3={rideState.driverZipLast3}
                     />
                   </section>
 
@@ -1482,46 +924,17 @@ export default function App() {
                         </div>
                       </div>
 
-                      {/* Fleet Service Selection (+8% STEARSafe Safety Standard over Standard Platforms) */}
+                      {/* Fleet Service Selection */}
                       <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="text-xs font-semibold text-neutral-300">
-                            Choose Vehicle Type
-                          </span>
-                          <span className="text-[11px] font-mono text-cyan-300">
-                            Includes +8% Safety Standard
-                          </span>
-                        </div>
+                        <span className="text-xs font-semibold text-neutral-300 block mb-2">
+                          Choose Vehicle Type
+                        </span>
                         <div className="grid grid-cols-2 gap-2.5">
                           {[
-                            {
-                              id: 'standard' as const,
-                              name: 'Standard Ride',
-                              base: '$24.50',
-                              price: '$26.46',
-                              icon: Car,
-                            },
-                            {
-                              id: 'ev' as const,
-                              name: 'Bolt EV Eco',
-                              base: '$26.00',
-                              price: '$28.08',
-                              icon: Zap,
-                            },
-                            {
-                              id: 'wheelchair_nemt' as const,
-                              name: 'Wheelchair NEMT',
-                              base: '$28.00',
-                              price: '$30.24',
-                              icon: HeartPulse,
-                            },
-                            {
-                              id: 'delivery' as const,
-                              name: 'Medical / Courier',
-                              base: '$25.00 min',
-                              price: '$27.00',
-                              icon: Sparkles,
-                            },
+                            { id: 'standard' as const, name: 'Standard Ride', price: '$24.50', icon: Car },
+                            { id: 'ev' as const, name: 'Bolt EV Eco', price: '$26.00', icon: Zap },
+                            { id: 'wheelchair_nemt' as const, name: 'Wheelchair NEMT', price: '$28.00', icon: HeartPulse },
+                            { id: 'delivery' as const, name: 'Courier Delivery', price: '$18.00', icon: Sparkles },
                           ].map((srv) => {
                             const Icon = srv.icon;
                             const isSel = rideState.serviceType === srv.id;
@@ -1531,7 +944,7 @@ export default function App() {
                                 onClick={() =>
                                   setRideState((prev) => ({ ...prev, serviceType: srv.id, price: srv.price }))
                                 }
-                                className={`min-h-[70px] p-3 rounded-2xl border text-left transition-colors cursor-pointer ${
+                                className={`min-h-[64px] p-3 rounded-2xl border text-left transition-colors cursor-pointer ${
                                   isSel
                                     ? 'bg-cyan-500/15 border-cyan-400 text-white'
                                     : 'bg-neutral-950 border-white/10 text-neutral-300 hover:border-white/25'
@@ -1543,10 +956,7 @@ export default function App() {
                                     {srv.price}
                                   </span>
                                 </div>
-                                <div className="text-sm font-semibold mt-1">{srv.name}</div>
-                                <div className="text-[10px] text-neutral-400 font-mono">
-                                  Base {srv.base} + 8% Safety
-                                </div>
+                                <div className="text-sm font-semibold mt-1.5">{srv.name}</div>
                               </button>
                             );
                           })}
@@ -1569,8 +979,8 @@ export default function App() {
                             </div>
                             <div className="text-xs text-neutral-400">
                               {rideState.vehicleType === 'autonomous'
-                                ? 'Partner AV preview mode'
-                                : 'Background-checked & Voice Safety Verified'}
+                                ? '15% V2X teleoperation discount'
+                                : 'Background-checked & BAC verified'}
                             </div>
                           </div>
                         </div>
@@ -1689,330 +1099,31 @@ export default function App() {
                           </div>
                         )}
 
-                        {/* 5% Community & Service Give-Back Discount (One Stop Rehabilitation Center) */}
-                        <div className="p-3.5 rounded-2xl bg-emerald-950/30 border border-emerald-500/35 space-y-2">
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="font-bold text-white">
-                              5% Community &amp; Service Give-Back
-                            </span>
-                            <span className="text-[10px] font-mono font-bold text-emerald-300">
-                              {activeCommunityDiscount
-                                ? `-$${communityDiscountAmount.toFixed(2)} Applied`
-                                : 'Seniors · Military · Police · Municipal'}
-                            </span>
-                          </div>
-                          <select
-                            aria-label="5% Community and Service Give-Back Discount"
-                            value={communityDiscountGroup}
-                            onChange={(e) => {
-                              setCommunityDiscountGroup(e.target.value);
-                              const chosen = COMMUNITY_DISCOUNT_OPTIONS.find(
-                                (c) => c.id === e.target.value
-                              );
-                              if (chosen) {
-                                showToast(
-                                  `5% ${chosen.label} Give-Back applied! Charitable credit allocated to One Stop Rehabilitation Center.`,
-                                  true
-                                );
-                              }
-                            }}
-                            className="w-full rounded-xl bg-neutral-950 border border-white/15 px-3 py-2 text-xs text-white outline-none focus:border-emerald-400"
-                          >
-                            <option value="none">No Service Discount (Standard +8% Safety Fare)</option>
-                            {COMMUNITY_DISCOUNT_OPTIONS.map((opt) => (
-                              <option key={opt.id} value={opt.id}>
-                                {opt.label} — 5% Off (One Stop Rehab Give-Back)
-                              </option>
-                            ))}
-                          </select>
-                          <p className="text-[10px] text-neutral-300 leading-relaxed">
-                            Because STEARSafe, One Stop Rehabilitation Center &amp; T.E.A.R.S. believe in giving back — we all serve(d) to protect lives and communities. Drivers still keep their full 85%/80% share; eligible tax-credit donations support <strong className="text-emerald-300">One Stop Rehabilitation Center</strong>.
-                          </p>
-                        </div>
-
-                        {/* Favorite / Preferred Driver (Pre-Added via Window Emblem QR or 12-Month IRS/TNC Ride Log) */}
-                        <div className="p-3.5 rounded-2xl bg-neutral-900/80 border border-indigo-500/30 space-y-2.5">
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="font-bold text-white flex items-center gap-1.5">
-                              <UserCheck className="w-4 h-4 text-indigo-400" />
-                              <span>Favorite / Preferred Driver (QR Pre-Add &amp; Same-Driver)</span>
-                            </span>
-                            <span className="text-[10px] font-mono text-pink-300">
-                              ★ {qrFavoriteDriverIds.length} QR Favorite
-                            </span>
-                          </div>
-
-                          {activeQrReferralBanner && (
-                            <div className="p-2.5 rounded-xl bg-emerald-950/50 border border-emerald-400/45 text-[11px] text-emerald-100 space-y-1">
-                              <div className="flex items-center justify-between gap-2 font-bold text-emerald-300">
-                                <span>
-                                  ★ Window Emblem QR Matched · {activeQrReferralBanner.driverPublicName} ({activeQrReferralBanner.zoneCode})
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => setActiveQrReferralBanner(null)}
-                                  className="text-[10px] text-neutral-400 hover:text-white cursor-pointer"
-                                >
-                                  Dismiss
-                                </button>
-                              </div>
-                              <p className="leading-snug text-emerald-100/90">
-                                {activeQrReferralBanner.message}
-                              </p>
-                              {activeQrReferralBanner.welcomeCreditUsd > 0 && (
-                                <div className="text-[10px] font-mono text-amber-300">
-                                  Referral Code {activeQrReferralBanner.referralCode} · ${activeQrReferralBanner.welcomeCreditUsd.toFixed(2)} New-Rider Credit + $15.00 Driver Bonus Matched
-                                </div>
-                              )}
-                            </div>
-                          )}
-
-                          <select
-                            aria-label="Choose Favorite or Preferred Driver"
-                            value={preferredDriverId}
-                            onChange={(e) => {
-                              setPreferredDriverId(e.target.value);
-                              setDispatchMatchNotice(null);
-                            }}
-                            className="w-full rounded-xl bg-neutral-950 border border-white/15 px-3 py-2 text-xs text-white outline-none focus:border-indigo-400"
-                          >
-                            <option value="">Nearest Available Verified Driver (Fastest Pickup)</option>
-                            {pastDrivers.map((drv) => {
-                              const isFav = qrFavoriteDriverIds.includes(drv.driverId);
-                              return (
-                                <option key={drv.driverId} value={drv.driverId}>
-                                  {isFav ? '★ QR Favorite · ' : ''}
-                                  {formatDriverPublicName(drv.driverName)} [{drv.zoneColorName || 'COBALT'} {drv.zoneCode || `${drv.stateCode || 'MI'}-${drv.zipLast3 || '201'}`}] · ★{drv.rating.toFixed(2)} · {isFav ? 'Pre-Added Preferred' : `Rode ${drv.lastRodeWithRiderDate}`} (
-                                  {drv.acceptSameDriverRequests ? 'Opted In' : 'Opted Out · Nearest Only'})
-                                </option>
-                              );
-                            })}
-                          </select>
-
-                          {/* Pre-Add a Favorite/Preferred Driver via Window Emblem QR Referral Code */}
-                          <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                            <input
-                              type="text"
-                              value={qrReferralInput}
-                              onChange={(e) => setQrReferralInput(e.target.value.toUpperCase())}
-                              placeholder="Enter Driver QR Code (e.g. STEARS-MI201-DRV104)"
-                              className="flex-1 min-w-[180px] rounded-xl bg-neutral-950 border border-white/15 px-3 py-1.5 text-[11px] font-mono text-white outline-none focus:border-cyan-400"
-                            />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleApplyDriverQrReferral(
-                                  qrReferralInput || 'STEARS-MI201-DRV104',
-                                  'existing_rider_favorite'
-                                )
-                              }
-                              className="px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/45 text-indigo-200 text-[11px] font-bold cursor-pointer shrink-0"
-                            >
-                              Pre-Add Favorite via QR
-                            </button>
-                          </div>
-
-                          {preferredDriverId && (() => {
-                            const sel = pastDrivers.find((d) => d.driverId === preferredDriverId);
-                            if (!sel) return null;
-                            return (
-                              <div className="pt-0.5 flex flex-wrap items-center gap-2">
-                                <span className="text-[10px] text-neutral-400">Selected Safety Badge:</span>
-                                <DriverSafetyBadge
-                                  driverName={sel.driverName}
-                                  stateCode={sel.stateCode || 'MI'}
-                                  zipLast3={sel.zipLast3 || '201'}
-                                />
-                                {qrFavoriteDriverIds.includes(sel.driverId) && (
-                                  <span className="text-[10px] font-bold text-pink-300">
-                                    ★ Pre-Added Favorite via Window QR
-                                  </span>
-                                )}
-                              </div>
-                            );
-                          })()}
-                          <p className="text-[10px] text-neutral-400 leading-relaxed">
-                            Scan any driver&apos;s State-approved window emblem QR code to verify their masked badge, claim a $10 new-rider bonus (matching their $15 referral bonus), and pre-add them as your Favorite / Preferred Driver. Full last names and full ZIP codes are never shown.
-                          </p>
-                          {dispatchMatchNotice && (
-                            <div className="p-2 rounded-lg bg-indigo-500/15 border border-indigo-400/30 text-[11px] text-indigo-200">
-                              {dispatchMatchNotice}
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Driver Cabin Inventory & Snacks / Extras (Complimentary or Paid) */}
-                        {cabinInventory.length > 0 && (
-                          <div className="p-3.5 rounded-2xl bg-neutral-900/80 border border-amber-500/25 space-y-2">
-                            <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="font-bold text-white">
-                                Driver Cabin Inventory &amp; Snacks
-                              </span>
-                              <span className="text-[10px] font-mono text-amber-300">
-                                {selectedCabinExtrasTotal > 0
-                                  ? `+$${selectedCabinExtrasTotal.toFixed(2)} Extras (100% Driver)`
-                                  : 'Paid Car Seats · Free/Paid Masks, Water & Snacks'}
-                              </span>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pr-1">
-                              {cabinInventory
-                                .filter((item) => item.available && item.quantity > 0)
-                                .map((item) => {
-                                  const checked = selectedExtraIds.includes(item.id);
-                                  return (
-                                    <button
-                                      key={item.id}
-                                      type="button"
-                                      onClick={() => toggleCabinExtra(item.id)}
-                                      className={`p-2 rounded-xl border text-left text-[11px] flex items-center justify-between gap-2 transition cursor-pointer ${
-                                        checked
-                                          ? 'bg-amber-500/20 border-amber-400 text-white'
-                                          : 'bg-neutral-950 border-white/10 text-neutral-300 hover:border-white/25'
-                                      }`}
-                                    >
-                                      <span className="truncate font-medium">{item.name}</span>
-                                      <span
-                                        className={`font-mono font-bold shrink-0 ${
-                                          item.pricingMode === 'complimentary'
-                                            ? 'text-emerald-400'
-                                            : 'text-amber-300'
-                                        }`}
-                                      >
-                                        {item.pricingMode === 'complimentary'
-                                          ? 'FREE'
-                                          : `+$${item.price.toFixed(2)}`}
-                                      </span>
-                                    </button>
-                                  );
-                                })}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Ride Options: Pet Rides ($5 / $4 Driver), Free Service Animals, Shared Rides (20% Back), Split Fare & Flight Tracking */}
-                        <RideOptionsPanel
-                          options={rideOptions}
-                          onChange={setRideOptions}
-                          serviceType={rideState.serviceType}
-                          isTeenAccount={userProfile?.accountType === 'teen_sponsored'}
-                          totalFareUsd={totalWithExtras}
-                          baseFareForShareUsd={netBaseFare}
-                          speakText={speakText}
-                        />
-
-                        {/* Transparent +8% Safety Standard & Michigan TNC Nondiscrimination Notice */}
-                        <div className="p-3 rounded-xl bg-neutral-900/90 border border-white/10 space-y-1.5 text-[11px] text-neutral-300 leading-relaxed">
-                          <div className="flex items-center justify-between text-cyan-300 font-semibold">
-                            <span>STEARSafe Safety Standard (+8% over standard fares)</span>
-                            <span className="font-mono">85% (5★) / 80% Driver Share</span>
-                          </div>
-                          <p className="text-neutral-400">
-                            <strong className="text-neutral-200">Michigan Nondiscrimination Notice (MCL 257.2139):</strong>{' '}
-                            STEARSAFE LLC strictly prohibits discrimination based on destination, race, color, national origin, religion, sex, disability, age, or service animals.
-                          </p>
-                        </div>
-
                         {rideState.status === 'idle' || rideState.status === 'completed' ? (
                           <button
                             onClick={handleRequestRide}
                             className="w-full min-h-[52px] py-3.5 bg-cyan-500 hover:bg-cyan-400 text-neutral-950 font-bold text-base rounded-2xl shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
                           >
                             <Car className="w-5 h-5" />
-                            <span>
-                              Request Safe Ride · ${totalWithExtras.toFixed(2)}
-                              {animalRideFee > 0
-                                ? ' (incl. $5 pet fee)'
-                                : selectedCabinExtrasTotal > 0
-                                ? ' (incl. extras)'
-                                : ''}
-                            </span>
+                            <span>Request Safe Ride · {rideState.price}</span>
                           </button>
                         ) : (
-                          <div className="space-y-2">
-                            <button
-                              onClick={handleCancelRide}
-                              className="w-full min-h-[48px] py-3 bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-200 font-bold text-sm rounded-2xl transition-colors cursor-pointer"
-                            >
-                              Cancel Active Ride
-                            </button>
-                          </div>
-                        )}
-
-                        {/* Michigan Zero-Tolerance Impaired Driver Report */}
-                        <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                          <span className="text-neutral-400">
-                            {zeroToleranceReportId
-                              ? `Report ${zeroToleranceReportId}: Driver held for safety review.`
-                              : 'Michigan Zero-Tolerance Impaired Driver Policy (MCL 257.2135)'}
-                          </span>
                           <button
-                            type="button"
-                            onClick={handleZeroToleranceReport}
-                            className="text-amber-300 hover:text-amber-200 font-bold underline underline-offset-2 cursor-pointer"
+                            onClick={handleCancelRide}
+                            className="w-full min-h-[48px] py-3 bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-200 font-bold text-sm rounded-2xl transition-colors cursor-pointer"
                           >
-                            Report Impaired Driver (Immediate Hold)
+                            Cancel Active Ride
                           </button>
-                        </div>
+                        )}
                       </div>
                     </div>
                   </section>
                 </div>
 
-                {/* 5% COMMUNITY & SERVICE GIVE-BACK + ONE STOP REHABILITATION CENTER IMPACT */}
-                <CommunityGiveBackCard
-                  selectedCategoryId={communityDiscountGroup}
-                  onSelectCategory={setCommunityDiscountGroup}
-                  refreshTrigger={giveBackRefreshKey}
-                  speakText={speakText}
-                />
-
-                {/* REAL-TIME WEB PUSH API RIDE STATUS & DRIVER ARRIVAL ALERTS */}
-                <RidePushAlertsBar
-                  role="rider"
-                  driverName={rideState.driverName}
-                  driverState={rideState.driverState}
-                  driverZipLast3={rideState.driverZipLast3}
-                  vehicleModel={rideState.vehicleModel}
-                  pickup={rideState.pickup}
-                  eta={rideState.eta}
-                  recentAlerts={recentPushAlerts}
-                  onAlertDispatched={(rec) =>
-                    setRecentPushAlerts((prev) => [rec, ...prev].slice(0, 10))
-                  }
-                  speakText={speakText}
-                />
-
-                {/* RIDER SAFETY SHIELD: 4-Digit Pickup PIN, Check-Ins, Safe Word, Comfort & Tax CSV */}
-                <RiderSafetyToolkit
-                  rideStatus={rideState.status}
-                  pickup={rideState.pickup}
-                  destination={rideState.destination}
-                  fare={`$${totalWithExtras.toFixed(2)}`}
-                  driverName={rideState.driverName}
-                  driverState={rideState.driverState}
-                  driverZipLast3={rideState.driverZipLast3}
-                  onTriggerSOS={() => setSosTriggerCount((c) => c + 1)}
-                  speakText={speakText}
-                />
-
                 {/* RIDER TRIP HISTORY PORTAL (Ephemeral Server Fetch · Zero Local Honeypot) */}
                 <TripHistoryPortal
                   refreshTrigger={tripHistoryRefreshKey}
                   onRebookRoute={handleRebookRoute}
-                  onRequestSameDriver={(driverName, pickup, destination, serviceType) => {
-                    const masked = formatDriverPublicName(driverName);
-                    const matched = pastDrivers.find((d) =>
-                      formatDriverPublicName(d.driverName)
-                        .toLowerCase()
-                        .includes(masked.toLowerCase().split(' ')[0])
-                    );
-                    if (matched) setPreferredDriverId(matched.driverId);
-                    handleRebookRoute(pickup, destination, serviceType);
-                    showToast(
-                      `Loaded ${masked} into Request Same Driver (12-month ride log).`,
-                      false
-                    );
-                  }}
                   onOpenRingHub={() => openEcosystemHub('ring')}
                   speakText={speakText}
                 />
@@ -2027,41 +1138,6 @@ export default function App() {
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        onClick={() => setShowFoodSafetyModal(true)}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-emerald-500/30 text-xs font-semibold text-emerald-300 flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Utensils className="w-4 h-4 text-emerald-400" />
-                        <span>Food Safety Hub</span>
-                      </button>
-                      <button
-                        onClick={() => setShowPostTripModal(true)}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-amber-400/30 text-xs font-semibold text-amber-300 flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Star className="w-4 h-4 text-amber-400" />
-                        <span>Rate · Tip · Split Fare</span>
-                      </button>
-                      <button
-                        onClick={() => setShowRiderExtrasModal(true)}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-indigo-400/30 text-xs font-semibold text-indigo-300 flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Globe className="w-4 h-4 text-indigo-400" />
-                        <span>Language, Loyalty &amp; Data</span>
-                      </button>
-                      <button
-                        onClick={() => setShowVehicleGuardModal(true)}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-emerald-500/30 text-xs font-semibold text-emerald-300 flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Lock className="w-4 h-4 text-emerald-400" />
-                        <span>Vehicle Guard</span>
-                      </button>
-                      <button
-                        onClick={() => setShowCommercialHubModal(true)}
-                        className="min-h-[40px] px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-amber-500/30 text-xs font-semibold text-amber-300 flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Truck className="w-4 h-4 text-amber-400" />
-                        <span>Commercial &amp; Tax Hub</span>
-                      </button>
                       <button
                         onClick={() => setShowContractModal(true)}
                         className="min-h-[40px] px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-xs font-semibold text-neutral-200 flex items-center gap-1.5 cursor-pointer"
@@ -2111,10 +1187,10 @@ export default function App() {
                     {/* Option 2: TEA Radio Network */}
                     <div className="p-5 bg-[#0b1120] border border-white/10 rounded-3xl flex flex-col justify-between gap-4">
                       <div className="space-y-1.5">
-                        <div className="text-xs text-orange-400 font-semibold">24/7 Online Radio Stream · Detroit</div>
+                        <div className="text-xs text-orange-400 font-semibold">Digital Radio · 98.7 FM & 107.1 FM</div>
                         <h3 className="text-base font-bold text-white">TEA Radio Network</h3>
                         <p className="text-xs text-neutral-400 leading-relaxed">
-                          Stream Motown classics, smooth jazz, Sunday gospel, and live traffic safety radar hands-free online.
+                          Stream Motown classics, smooth jazz, Sunday gospel, and live traffic safety radar hands-free.
                         </p>
                       </div>
                       <button
@@ -2206,39 +1282,7 @@ export default function App() {
               onSwitchToTv={() => setPwaMode('tears_tv')}
               onSwitchToRadio={() => setPwaMode('tea_radio')}
               speakText={speakText}
-              userEmail={userProfile?.email || 'support@tearschannel.online'}
-            />
-          </div>
-        )}
-        {/* VIEW 5: ZERO-HONEYPOT COMPANY BADGE OFFICE, WORKER BADGE & SCANNER */}
-        {pwaMode === 'badge_office' && (
-          <div className="space-y-4">
-            <button
-              onClick={() => setPwaMode('mobility')}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-xs font-semibold text-cyan-300 flex items-center gap-2 cursor-pointer"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>← Back to STEARSafe Rides</span>
-            </button>
-            <CompanyBadgeOfficeView
-              speakText={speakText}
-              initialBadgeToken={initialBadgeToken}
-            />
-          </div>
-        )}
-        {/* VIEW 6: STEARSAFE ANTI-FRAUD TAX PREPARATION PORTAL (PERSONAL, BUSINESS & BANK PRODUCTS) */}
-        {pwaMode === 'tax_portal' && (
-          <div className="space-y-4">
-            <button
-              onClick={() => setPwaMode('mobility')}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-white/10 text-xs font-semibold text-cyan-300 flex items-center gap-2 cursor-pointer"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>← Back to STEARSafe Rides</span>
-            </button>
-            <StearSafeTaxPortalView
-              speakText={speakText}
-              onOpenBadgeOffice={() => setPwaMode('badge_office')}
+              userEmail={userProfile?.email || ''}
             />
           </div>
         )}
@@ -2249,8 +1293,6 @@ export default function App() {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-400">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-white">STEARSafe Mobility</span>
-            <span aria-hidden="true">·</span>
-            <span className="text-emerald-400 font-medium">Michigan Licensed TNC Operator</span>
             <span aria-hidden="true">·</span>
             <a href="tel:3135103610" className="hover:text-cyan-300 inline-flex items-center gap-1">
               <Phone className="w-3.5 h-3.5" />
@@ -2265,20 +1307,13 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={() => setShowTncModal(true)}
-              className="text-emerald-400 hover:text-emerald-300 font-medium underline-offset-4 hover:underline cursor-pointer"
-            >
-              Michigan TNC License
-            </button>
             <a href="/press-kit.html" target="_blank" rel="noopener noreferrer" className="hover:text-amber-300 underline-offset-4 hover:underline">
               Store &amp; Press Kit
             </a>
             <a href="/accessibility.html" target="_blank" rel="noopener noreferrer" className="hover:text-white underline-offset-4 hover:underline">
               Accessibility Statement
             </a>
-            <a href="https://stearsafe.com/privacy-policy" target="_blank" rel="noopener noreferrer" className="hover:text-white underline-offset-4 hover:underline">
+            <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="hover:text-white underline-offset-4 hover:underline">
               Privacy Policy
             </a>
             <a href="/terms.html" target="_blank" rel="noopener noreferrer" className="hover:text-white underline-offset-4 hover:underline">
@@ -2294,28 +1329,14 @@ export default function App() {
         </div>
       </footer>
 
-      {/* 4. SOS EMERGENCY ALERT (Fixed In-Transit Button + Nearby Ring Continuous Recording Until Resolved) */}
+      {/* 4. SOS EMERGENCY ALERT (Fixed In-Transit Button + Silent Audio & Geolocation Modal) */}
       <SOSEmergencyAlert
         rideStatus={rideState.status}
         vehicleModel={rideState.vehicleModel}
         driverName={rideState.driverName}
-        driverState={rideState.driverState}
-        driverZipLast3={rideState.driverZipLast3}
         pickup={rideState.pickup}
         destination={rideState.destination}
         externalTriggerCount={sosTriggerCount}
-        externalOpenPanelCount={sosOpenPanelCount}
-        externalResolveCount={sosResolveCount}
-        onSosIncidentChange={handleSosIncidentChange}
-        onSosResolved={(resolved) => {
-          const secs = resolved?.totalDurationSec ?? sosElapsedSec;
-          showToast(
-            `Hazard marked solved — Nearby Ring camera recording stopped cleanly after ${secs}s${
-              resolved?.hmacEvidenceSeal ? ` (Seal ${resolved.hmacEvidenceSeal})` : ''
-            }.`,
-            false
-          );
-        }}
         speakText={speakText}
       />
 
@@ -2328,7 +1349,7 @@ export default function App() {
         onClose={() => setShowRegistrationModal(false)}
         onRegistered={(profile) => {
           setUserProfile(profile);
-          showToast(`Welcome ${profile.fullName}! Zero-Fraud Identity Verified.`);
+          showToast(`Welcome ${profile.fullName}! Your account is set up.`);
         }}
         currentProfile={userProfile}
         speakText={speakText}
@@ -2391,78 +1412,6 @@ export default function App() {
         onToggleSmartTvMode={() => setSmartTvMode((v) => !v)}
         onVoiceCommand={handleVoiceCommand}
         speakText={speakText}
-      />
-
-      <MichiganTncLicenseModal
-        isOpen={showTncModal}
-        onClose={() => setShowTncModal(false)}
-        speakText={speakText}
-      />
-
-      <VehicleGuardModal
-        isOpen={showVehicleGuardModal}
-        onClose={() => setShowVehicleGuardModal(false)}
-        speakText={speakText}
-      />
-
-      <CommercialDispatchHubModal
-        isOpen={showCommercialHubModal}
-        onClose={() => setShowCommercialHubModal(false)}
-        speakText={speakText}
-      />
-
-      <FoodSafetyHubModal
-        isOpen={showFoodSafetyModal}
-        onClose={() => setShowFoodSafetyModal(false)}
-        defaultCustomerName={userProfile?.fullName || ''}
-      />
-
-      <PostTripRatingAndSplitModal
-        isOpen={showPostTripModal}
-        onClose={() => setShowPostTripModal(false)}
-        tripFare={totalWithExtras}
-        driverName={rideState.driverName}
-        driverState={rideState.driverState}
-        driverZipLast3={rideState.driverZipLast3}
-        communityDiscountLabel={activeCommunityDiscount?.label}
-        communityDiscountAmount={communityDiscountAmount}
-        tripLabel={`${rideState.pickup} → ${rideState.destination} (+8% Safety Standard${activeCommunityDiscount ? ' · -5% Give-Back' : ''})`}
-        onSubmitted={({ rating, tipAmount, driverSharePercent }) => {
-          showToast(
-            `Submitted ${rating}.0★ rating (${driverSharePercent}% driver share) + $${tipAmount.toFixed(2)} 100% driver tip.`,
-            false
-          );
-        }}
-      />
-
-      <DriverVehicleToolsModal
-        isOpen={showDriverToolsModal}
-        onClose={() => setShowDriverToolsModal(false)}
-        vehicleLabel="2024 Chevrolet Bolt EV · Plate STR-SAFE"
-      />
-
-      <RiderExtrasHubModal
-        isOpen={showRiderExtrasModal}
-        onClose={() => setShowRiderExtrasModal(false)}
-        initialTab={riderExtrasInitialTab}
-        userName={userProfile?.fullName || 'STEARSafe Member'}
-        userRole={isDriverMode ? 'driver' : 'rider'}
-        selectedLanguage={selectedLanguage}
-        onLanguageChange={(lang) => {
-          setSelectedLanguage(lang);
-          showToast(`Display language set to ${lang.toUpperCase()}.`, false);
-        }}
-        translatorPassActive={translatorPassActive}
-        onToggleTranslatorPass={(active) => {
-          setTranslatorPassActive(active);
-          showToast(
-            active
-              ? 'Travel Translator Day Pass preview enabled ($25/day).'
-              : 'Travel Translator Day Pass preview disabled.',
-            false
-          );
-        }}
-        onDownloadMyData={handleDownloadMyData}
       />
     </div>
   );

@@ -1,0 +1,12 @@
+{
+  "appId": "com.tearschannel.stearsafe",
+  "appName": "STEARSafe",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#050811"
+  },
+  "android": {
+    "backgroundColor": "#050811"
+  }
+}

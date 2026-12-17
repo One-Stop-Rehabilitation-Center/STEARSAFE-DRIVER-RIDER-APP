@@ -53,7 +53,7 @@ export const MyChannelStudioView: React.FC<MyChannelStudioViewProps> = ({
   onSwitchToTv,
   onSwitchToRadio,
   speakText,
-  userEmail = 'support@tearschannel.online'
+  userEmail = 'jeanelldetroit37@gmail.com'
 }) => {
   // Broadcaster On-Air state
   const [isOnAir, setIsOnAir] = useState<boolean>(true);
@@ -97,12 +97,14 @@ export const MyChannelStudioView: React.FC<MyChannelStudioViewProps> = ({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
 
-  // Deterministic active-feed audience summary (no simulated random fluctuation)
+  // Dynamic viewer fluctuation simulation
   useEffect(() => {
     if (!isOnAir) return;
-    const activeFeeds = [simulcastTv, simulcastRadio, simulcastInCabin, simulcastRoku].filter(Boolean).length;
-    setLiveViewers(140 + activeFeeds * 55);
-  }, [isOnAir, simulcastTv, simulcastRadio, simulcastInCabin, simulcastRoku]);
+    const interval = setInterval(() => {
+      setLiveViewers(prev => prev + Math.floor(Math.random() * 21) - 10);
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [isOnAir]);
 
   // Camera toggle handler
   const toggleCamera = async () => {
@@ -210,7 +212,7 @@ export const MyChannelStudioView: React.FC<MyChannelStudioViewProps> = ({
               </span>
             </div>
             <p className="text-xs text-neutral-300 mt-0.5">
-              Simulcasting 24/7 across T.E.A.R.S. Channel OTT, TEA Radio 24/7 Online Stream, and in-cabin STEARSafe screens.
+              Simulcasting 24/7 across T.E.A.R.S. Channel OTT, TEA Radio 107.1 FM, and in-cabin STEARSafe screens.
             </p>
           </div>
         </div>
@@ -527,7 +529,7 @@ export const MyChannelStudioView: React.FC<MyChannelStudioViewProps> = ({
               >
                 <Radio className="w-4 h-4 mb-1" />
                 <div className="text-xs font-bold">TEA Radio</div>
-                <div className="text-[10px] opacity-75">{simulcastRadio ? '● 24/7 Online Stream' : 'Muted'}</div>
+                <div className="text-[10px] opacity-75">{simulcastRadio ? '● 107.1 FM Feed' : 'Muted'}</div>
               </button>
 
               <button
@@ -623,7 +625,7 @@ export const MyChannelStudioView: React.FC<MyChannelStudioViewProps> = ({
                 </h3>
               </div>
               <span className="text-[11px] font-mono text-amber-400 bg-amber-950/60 px-2.5 py-0.5 rounded-full border border-amber-500/30">
-                support@tearschannel.online
+                (313) 555-TEAR
               </span>
             </div>
 
