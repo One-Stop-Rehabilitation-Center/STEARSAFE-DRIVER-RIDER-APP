@@ -4,7 +4,7 @@
 //   INSURANCE_AGENCY_NAME     e.g. "STEARSafe Insurance Agency LLC"
 //   INSURANCE_AGENCY_LICENSE  the agency's Michigan System ID (DIFS)
 //   INSURANCE_PRODUCER_NAME   the Designated Responsible Licensed Producer, e.g. "Jeanell Land"
-//   INSURANCE_PRODUCER_NPN    optional National Producer Number
+//   (Jeanell's rule: her National Producer Number is never shown in the app or any public material.)
 // No SSN, date of birth, driver's license number or bank details are collected here; the agency asks for
 // what a carrier needs during the quote, under its own procedures.
 
@@ -30,15 +30,14 @@ export function consentText(agencyName: string): string {
 
 export type AgencyConfig =
   | { enabled: false }
-  | { enabled: true; agencyName: string; agencyLicense: string; producerName: string; producerNpn?: string };
+  | { enabled: true; agencyName: string; agencyLicense: string; producerName: string };
 
 export function agencyConfig(env: Record<string, string | undefined>): AgencyConfig {
   const agencyName = env.INSURANCE_AGENCY_NAME?.trim();
   const agencyLicense = env.INSURANCE_AGENCY_LICENSE?.trim();
   const producerName = env.INSURANCE_PRODUCER_NAME?.trim();
   if (!agencyName || !agencyLicense || !producerName) return { enabled: false };
-  const producerNpn = env.INSURANCE_PRODUCER_NPN?.trim() || undefined;
-  return { enabled: true, agencyName, agencyLicense, producerName, producerNpn };
+  return { enabled: true, agencyName, agencyLicense, producerName };
 }
 
 export type QuoteRequest = {

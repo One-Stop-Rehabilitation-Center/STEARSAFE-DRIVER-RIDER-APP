@@ -62,3 +62,12 @@ test('STEARSafe keeps no card details or money balances (Stripe holds cards)', a
     assert.ok(!/card\.(number|cvc|exp_month|exp_year)/.test(src), `${f} reads card details`);
   }
 });
+
+test('Jeanell’s NPN is never shown or stored in the app', async () => {
+  const { readFileSync, readdirSync, statSync } = await import('node:fs');
+  const walk = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = `${d}/${f}`; return statSync(p).isDirectory() ? walk(p) : [p]; });
+  for (const f of [...walk('src'), ...walk('shared'), ...walk('server'), 'server.ts', '.env.example'].filter((f) => /\.(ts|tsx|html|example)$/.test(f))) {
+    const src = readFileSync(f, 'utf8');
+    assert.ok(!/producerNpn|PRODUCER_NPN|7916345/.test(src), `${f} mentions the NPN`);
+  }
+});

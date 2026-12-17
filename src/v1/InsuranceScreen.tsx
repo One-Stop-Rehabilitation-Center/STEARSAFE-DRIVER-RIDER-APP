@@ -8,7 +8,7 @@ import { INSURANCE_LINES, CONSENT_VERSION, type InsuranceLine } from '../../shar
 
 type Config =
   | { enabled: false }
-  | { enabled: true; agencyName: string; agencyLicense: string; producerName: string; producerNpn?: string; consentText: string };
+  | { enabled: true; agencyName: string; agencyLicense: string; producerName: string; consentText: string };
 
 const LINE_IDS = Object.keys(INSURANCE_LINES) as InsuranceLine[];
 
@@ -181,8 +181,7 @@ export const InsuranceScreen: React.FC<{ onBack: () => void; defaultName?: strin
           </button>
 
           <p className="text-xs text-neutral-500">
-            Insurance is offered by {cfg.agencyName}, Michigan agency license {cfg.agencyLicense}. Licensed producer: {cfg.producerName}
-            {cfg.producerNpn ? ` (NPN ${cfg.producerNpn})` : ''}. We never ask for your Social Security number, birth date or license number in this form.
+            Insurance is offered by {cfg.agencyName}, Michigan agency license {cfg.agencyLicense}. Licensed producer: {cfg.producerName}. We never ask for your Social Security number, birth date or license number in this form.
           </p>
         </form>
       )}
