@@ -92,3 +92,4 @@ Your Ring console said "Unable to deliver authorisation code". The old code coul
 - **Driver screen:** current weather where you are, official National Weather Service warnings, and plain driving tips (ice on bridges, heavy rain and flooding, fog, strong gusts with sooner warnings for trucks and trailers, heat and "never leave a child or pet in the car", cold and electric range).
 - **During a trip:** weather at the drop-off for the driver and the rider (a short line when all is fine, a warning box when not).
 - Free, no key. The old build's made-up numbers ("road grip 55%", "recommended speed 45 mph", "engaging AWD traction lock", "simulated satellite telemetry") were not brought over, and it no longer asks people to type an API key into the app.
+- **Michigan TNC license #5801020317** now shows under Settings (STEARSAFE LLC).

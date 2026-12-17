@@ -590,9 +590,9 @@ export const V1App: React.FC = () => {
             <a href="/terms.html" className="block w-full min-h-[48px] leading-[48px] rounded-xl bg-neutral-900 px-4 text-sm font-semibold">Terms of Service</a>
             <a href="tel:3135103610" className="block w-full min-h-[48px] leading-[48px] rounded-xl bg-neutral-900 px-4 text-sm font-semibold">Call support (313) 510-3610</a>
             {(() => {
-              // Shown only once the Michigan TNC license is issued: set VITE_MI_TNC_LICENSE to the license number.
-              const lic = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {}).VITE_MI_TNC_LICENSE?.trim();
-              return lic ? <p className="text-xs text-neutral-400 px-1">STEARSAFE LLC · Michigan Transportation Network Company license {lic}</p> : null;
+              // STEARSAFE LLC's Michigan TNC license (Jeanell, Dec 17 2026). VITE_MI_TNC_LICENSE can override it.
+              const lic = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {}).VITE_MI_TNC_LICENSE?.trim() || '5801020317';
+              return lic ? <p className="text-xs text-neutral-400 px-1">STEARSAFE LLC · Michigan Transportation Network Company (TNC) license #{lic}</p> : null;
             })()}
             <button onClick={() => signOut(auth())} className="w-full min-h-[48px] rounded-xl bg-neutral-900 text-left px-4 text-sm font-semibold">Sign out</button>
             <button
