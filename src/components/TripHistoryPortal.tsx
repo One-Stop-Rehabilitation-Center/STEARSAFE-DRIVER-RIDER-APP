@@ -16,12 +16,11 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import type { TripHistoryItem, TripServiceType } from '../types/ringAndTrips';
-import { DriverSafetyBadge } from './DriverSafetyBadge';
+import { apiUrl } from '../lib/api';
 
 interface TripHistoryPortalProps {
   refreshTrigger: number;
   onRebookRoute: (pickup: string, destination: string, serviceType: TripServiceType) => void;
-  onRequestSameDriver?: (driverName: string, pickup: string, destination: string, serviceType: TripServiceType) => void;
   onOpenRingHub: () => void;
   speakText: (text: string) => void;
 }
@@ -31,7 +30,6 @@ type FilterOption = 'all' | 'exceptional' | 'ev' | 'wheelchair_nemt' | 'delivery
 export const TripHistoryPortal: React.FC<TripHistoryPortalProps> = ({
   refreshTrigger,
   onRebookRoute,
-  onRequestSameDriver,
   onOpenRingHub,
   speakText,
 }) => {
@@ -47,7 +45,7 @@ export const TripHistoryPortal: React.FC<TripHistoryPortalProps> = ({
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      const res = await fetch('/api/trips', {
+      const res = await fetch(apiUrl('/api/trips'), {
         method: 'GET',
         headers: { Accept: 'application/json' },
         cache: 'no-store',
@@ -142,7 +140,7 @@ export const TripHistoryPortal: React.FC<TripHistoryPortalProps> = ({
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums text-neutral-300">
               {trips.length} Verified {trips.length === 1 ? 'Trip' : 'Trips'}
-              {averageFico > 0 ? ` · Avg Score ${averageFico}/850` : ''}
+              {averageFico > 0 ? ` · Avg Drive Score ${averageFico}/850` : ''}
             </span>
           </p>
         </div>
@@ -318,13 +316,8 @@ export const TripHistoryPortal: React.FC<TripHistoryPortalProps> = ({
                     </div>
 
                     {/* Driver & Vehicle */}
-                    <div className="text-xs text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-neutral-400">Driver:</span>
-                      <DriverSafetyBadge
-                        driverName={trip.driverName}
-                        stateCode={trip.driverState || 'MI'}
-                        zipLast3={trip.driverZipLast3 || '201'}
-                      />
+                    <div className="text-xs text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span className="text-neutral-200 font-medium">Driver: {trip.driverName}</span>
                       <span aria-hidden="true">·</span>
                       <span>{trip.vehicleModel}</span>
                       <span aria-hidden="true">·</span>
@@ -332,18 +325,9 @@ export const TripHistoryPortal: React.FC<TripHistoryPortalProps> = ({
                         {trip.distanceMiles.toFixed(1)} mi · {trip.durationMins} min
                       </span>
                     </div>
-
-                    {trip.communityDiscountAmount && trip.communityDiscountAmount > 0 && (
-                      <div className="text-[11px] text-emerald-300 font-mono">
-                        5% Give-Back ({trip.communityDiscountLabel || 'Community Service'}): -$
-                        {trip.communityDiscountAmount.toFixed(2)} · $
-                        {(trip.oneStopDonationCredit ?? trip.communityDiscountAmount).toFixed(2)}{' '}
-                        One Stop Rehabilitation Center Credit
-                      </div>
-                    )}
                   </div>
 
-                  {/* Right Summary: FICO Drive Score + Fare + Chevron */}
+                  {/* Right Summary: STEARSafe Drive Score + Fare + Chevron */}
                   <div className="flex items-center justify-between lg:justify-end gap-5 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-white/5">
                     <div className="text-left lg:text-right">
                       <div className="text-[11px] uppercase tracking-wider text-neutral-500 font-semibold">
@@ -439,32 +423,17 @@ export const TripHistoryPortal: React.FC<TripHistoryPortalProps> = ({
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        {onRequestSameDriver && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onRequestSameDriver(trip.driverName, trip.pickup, trip.destination, trip.serviceType);
-                              speakText(`Selected ${trip.driverName} for same driver request.`);
-                            }}
-                            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                          >
-                            <ShieldCheck className="w-4 h-4" />
-                            <span>Request Same Driver</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onRebookRoute(trip.pickup, trip.destination, trip.serviceType);
-                            speakText(`Route loaded for rebooking to ${trip.destination}.`);
-                          }}
-                          className="min-h-[44px] px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-neutral-950 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                        >
-                          <RotateCcw className="w-4 h-4" />
-                          <span>Rebook Route</span>
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onRebookRoute(trip.pickup, trip.destination, trip.serviceType);
+                          speakText(`Route loaded for rebooking to ${trip.destination}.`);
+                        }}
+                        className="min-h-[44px] px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-neutral-950 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        <span>Rebook Route</span>
+                      </button>
                     </div>
                   </div>
                 )}

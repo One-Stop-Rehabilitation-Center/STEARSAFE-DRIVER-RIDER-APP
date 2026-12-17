@@ -35,50 +35,50 @@ interface RadioStation {
   genre: string;
   currentTrack: string;
   artist: string;
-  streamTag: string;
+  listeners: string;
   description: string;
 }
 
 const STATIONS: RadioStation[] = [
   {
     id: 'motown',
-    freq: 'Stream 1 · 24/7 Online',
-    name: 'Detroit Indie Soul & Groove',
-    genre: 'Detroit Soul / R&B',
-    currentTrack: 'Detroit Evening Groove',
-    artist: 'T.E.A.R.S. Detroit Indie Collective',
-    streamTag: 'Online Stream',
-    description: 'Original independent Detroit soul and community radio streaming 24/7 in every STEARSafe cabin.'
+    freq: '98.7 FM',
+    name: 'Detroit Soul & Motown Classics',
+    genre: 'Classic Soul / R&B',
+    currentTrack: 'Signed, Sealed, Delivered (I’m Yours)',
+    artist: 'Stevie Wonder • Tamla Motown',
+    listeners: 'Live',
+    description: 'The golden sound of Hitsville U.S.A. streaming 24/7 across Detroit and in every STEARSafe cabin.'
   },
   {
     id: 'jazz',
-    freq: 'Stream 2 · 24/7 Online',
+    freq: '104.3 FM',
     name: 'STEARSafe Late Night Jazz Lounge',
     genre: 'Smooth Jazz / Neo-Soul',
     currentTrack: 'Woodward Avenue Midnight Cruise',
     artist: 'Detroit Jazz All-Stars',
-    streamTag: 'Online Stream',
+    listeners: 'Live',
     description: 'Relaxing ambient grooves curated specifically for safe, stress-free road travel and night shifts.'
   },
   {
     id: 'gospel',
-    freq: 'Stream 3 · 24/7 Online',
+    freq: '92.5 FM',
     name: 'Sunday Morning Detroit Inspiration',
     genre: 'Gospel & Spiritual Soul',
     currentTrack: 'Going Up Yonder',
     artist: 'Detroit Community Mass Choir',
-    streamTag: 'Online Stream',
+    listeners: 'Live',
     description: 'Uplifting choir harmonies, community inspiration, and faith broadcasts across Wayne County.'
   },
   {
     id: 'talk',
-    freq: 'Stream 4 · 24/7 Online',
+    freq: '107.1 FM',
     name: 'Community Voices & Safety Radar',
     genre: 'Live Talk & Traffic',
-    currentTrack: 'Detroit Mobility & Road Safety Townhall',
-    artist: 'T.E.A.R.S. Detroit Studio',
-    streamTag: 'Online Stream',
-    description: 'Road weather updates, transit policy discussions, and community shout-outs.'
+    currentTrack: 'Detroit Mobility & Anti-Drunk Driver Townhall',
+    artist: 'Live Dispatch Studio with Jeanell',
+    listeners: 'Live',
+    description: 'Real-time road weather alerts, transit policy discussions, and driver-passenger call-ins.'
   }
 ];
 
@@ -158,7 +158,7 @@ export const TeaRadioModal: React.FC<TeaRadioModalProps> = ({ isOpen, onClose, o
                 </span>
               </div>
               <p className="text-xs text-neutral-400">
-                TEA Radio 24/7 Online Radio Stream • 320kbps HD Audio • Detroit Studio
+                Online digital stream • 320kbps audio
               </p>
             </div>
           </div>
@@ -251,9 +251,9 @@ export const TeaRadioModal: React.FC<TeaRadioModalProps> = ({ isOpen, onClose, o
               </p>
 
               <div className="text-[11px] text-neutral-400 font-mono flex items-center justify-center gap-3 pt-1">
-                <span>Audio: Web Audio Stream</span>
+                <span>Audio: 320kbps HD AudioContext</span>
                 <span>•</span>
-                <span className="text-emerald-400">{activeStation.streamTag}</span>
+                <span className="text-emerald-400">{activeStation.listeners}</span>
               </div>
             </div>
 
@@ -332,7 +332,7 @@ export const TeaRadioModal: React.FC<TeaRadioModalProps> = ({ isOpen, onClose, o
                   <div className="overflow-hidden">
                     <div className="flex items-center justify-between text-[10px] font-mono mb-0.5">
                       <span className="text-orange-400 font-bold">{st.freq} • {st.genre}</span>
-                      <span className="text-neutral-500">{st.streamTag}</span>
+                      <span className="text-neutral-500">{st.listeners}</span>
                     </div>
                     <div className="text-xs font-bold text-white truncate">{st.name}</div>
                     <div className="text-[11px] text-neutral-400 truncate mt-0.5">{st.currentTrack}</div>
@@ -382,8 +382,8 @@ export const TeaRadioModal: React.FC<TeaRadioModalProps> = ({ isOpen, onClose, o
                 <PhoneCall className="w-5 h-5 animate-pulse" />
               </div>
               <div>
-                <div className="font-bold text-white">TEA Radio Requests &amp; Advertising</div>
-                <div className="text-[11px] text-neutral-400">Email support@tearschannel.online or submit a free shout-out in the TEA Radio tab.</div>
+                <div className="font-bold text-white">TEA Radio Request Line & Call-In Studio</div>
+                <div className="text-[11px] text-neutral-400">Call (313) 555-TEAR to request a Motown track or shoutout.</div>
               </div>
             </div>
 

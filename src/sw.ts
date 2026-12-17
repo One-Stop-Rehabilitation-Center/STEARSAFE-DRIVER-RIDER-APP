@@ -6,10 +6,10 @@ declare let self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<{ url: string; revision: string | null } | string>;
 };
 
-const OFFLINE_CACHE = 'stearsafe-offline-shell-v3';
-const RUNTIME_STATIC_CACHE = 'stearsafe-static-runtime-v3';
+const OFFLINE_CACHE = 'stearsafe-offline-shell-v2';
+const RUNTIME_STATIC_CACHE = 'stearsafe-static-runtime-v2';
 const OFFLINE_URL = '/offline.html';
-const SW_VERSION = '3.0.0';
+const SW_VERSION = '2.0.0';
 
 interface SyncEvent extends ExtendableEvent {
   readonly tag: string;
@@ -68,16 +68,8 @@ self.addEventListener('fetch', (event: FetchEvent) => {
 
   const url = new URL(request.url);
 
-  // Strict Zero-Honeypot Guard: NEVER cache API responses, webhooks, auth routes, or Vite dev modules
-  if (
-    url.pathname.startsWith('/api/') ||
-    url.pathname.startsWith('/node_modules/') ||
-    url.pathname.startsWith('/@vite/') ||
-    url.pathname.startsWith('/@fs/') ||
-    url.pathname.startsWith('/@id/') ||
-    url.pathname.startsWith('/src/') ||
-    url.pathname.endsWith('dev-sw.js')
-  ) {
+  // Strict Zero-Honeypot Guard: NEVER cache API responses, webhooks, or auth routes
+  if (url.pathname.startsWith('/api/')) {
     return;
   }
 
@@ -158,18 +150,13 @@ self.addEventListener('periodicsync', (event: Event) => {
   }
 });
 
-// Push Notifications Capability (Real-Time Ride Status, Driver Arrival, Ring Alerts, Silent SOS)
+// Push Notifications Capability (Ride Arrival, Ring Curb/Package Alerts, SOS)
 self.addEventListener('push', (event: PushEvent) => {
   let payload: {
     title?: string;
     body?: string;
     url?: string;
     tag?: string;
-    eventType?: string;
-    requireInteraction?: boolean;
-    eta?: string;
-    driverName?: string;
-    vehicleModel?: string;
   } = {};
 
   if (event.data) {
@@ -180,62 +167,35 @@ self.addEventListener('push', (event: PushEvent) => {
     }
   }
 
-  const title = payload.title || 'STEARSafe Ride Alert';
-  const body =
-    payload.body ||
-    'Real-time STEARSafe ride status update is ready to view.';
-  const tag = payload.tag || `stearsafe-${payload.eventType || 'ride-update'}`;
-  const targetUrl = payload.url || '/?view=mobility';
-
+  const title = payload.title || 'S.T.E.A.R.S.afe™ Network Alert';
   const options: NotificationOptions = {
-    body,
+    body:
+      payload.body ||
+      'Verified STEARSafe × Amazon Ring safety update is ready to view.',
     icon: '/pwa-192x192.png',
     badge: '/pwa-192x192.png',
-    tag,
-    requireInteraction: Boolean(payload.requireInteraction),
+    tag: payload.tag || 'stearsafe-alert',
     data: {
-      url: targetUrl,
-      eventType: payload.eventType || 'ride_status',
-      receivedAt: new Date().toISOString(),
+      url: payload.url || '/?view=mobility',
     },
   };
 
-  event.waitUntil(
-    Promise.all([
-      self.registration.showNotification(title, options),
-      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-        for (const client of clients) {
-          client.postMessage({
-            type: 'STEARSAFE_PUSH_RECEIVED',
-            payload: {
-              title,
-              body,
-              tag,
-              eventType: payload.eventType || 'ride_status',
-              receivedAt: new Date().toISOString(),
-            },
-          });
-        }
-      }),
-    ])
-  );
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
-// Notification Click: focus existing STEARSafe window or navigate directly to ride view
+// Notification Click: focus existing STEARSafe window or navigate directly to view
 self.addEventListener('notificationclick', (event: NotificationEvent) => {
   event.notification.close();
   const targetUrl =
-    event.notification.data && typeof event.notification.data.url === 'string'
+    (event.notification.data && typeof event.notification.data.url === 'string'
       ? event.notification.data.url
-      : '/?view=mobility';
+      : '/?view=mobility');
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (const client of windowClients) {
         if ('focus' in client) {
-          if ('navigate' in client && typeof client.navigate === 'function') {
-            client.navigate(targetUrl).catch(() => {});
-          }
+          client.navigate(targetUrl).catch(() => {});
           return client.focus();
         }
       }

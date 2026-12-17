@@ -38,13 +38,13 @@ export const CommercialContractModal: React.FC<CommercialContractModalProps> = (
 }) => {
   const [activeTab, setActiveTab] = useState<'generator' | 'blueprint' | 'pwa_architecture'>('generator');
   const [category, setCategory] = useState<DeliveryCategory>('bigbox');
-  const [merchantName, setMerchantName] = useState('Home Depot / GameStop Detroit Metro');
+  const [merchantName, setMerchantName] = useState('[Merchant legal name]');
   const [merchantContact, setMerchantContact] = useState('Store Operations & Logistics Dispatch');
   const [territory, setTerritory] = useState('Detroit Metro, Wayne & Oakland Counties');
   const [baseFee, setBaseFee] = useState('8.50');
   const [perMileFee, setPerMileFee] = useState('1.50');
   const [slaTime, setSlaTime] = useState('45');
-  const [insuranceCoverage, setInsuranceCoverage] = useState('100,000');
+  const [insuranceCoverage, setInsuranceCoverage] = useState('');
   const [copied, setCopied] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
 
@@ -54,47 +54,47 @@ export const CommercialContractModal: React.FC<CommercialContractModalProps> = (
     switch (category) {
       case 'medical':
         return {
-          title: 'Medical Supplies, Pharmaceuticals & NEMT Cold-Chain',
+          title: 'Pharmacy, Medical Supply & Durable Medical Equipment Delivery',
           clauses: [
-            'HIPAA & HITECH Strict Privacy Standards for Patient Identification and Prescription Labels',
-            'Chain-of-Custody Digital Signatures with Time-Stamped GPS Coordinates',
-            'Temperature-Regulated Cold-Chain Transport (36°F to 46°F for insulin/biologics)',
-            'Tamper-Evident Security Seal Inspection Before Driver Acceptance',
-            'DEA Schedule Compliance: Non-narcotic prescription and DME (Durable Medical Equipment) priority transit'
+            'Before any item with a patient label is moved, Merchant and Provider sign a HIPAA Business Associate Agreement. Drivers see only the recipient name, address and a sealed package.',
+            'Merchant seals each package; driver checks the seal is intact before accepting it and records the receiver name at handoff.',
+            'Temperature-sensitive items (for example insulin, 36°F to 46°F) travel only in a cooler the Merchant supplies and packs.',
+            'No controlled substances (DEA Schedules II to V) unless both parties agree in writing and the law allows it.',
+            'Medical rides (NEMT) are not part of this agreement.'
           ]
         };
       case 'food':
         return {
           title: 'Prepared Food, Restaurant Catering & Bakery Delivery',
           clauses: [
-            'FDA & Local Detroit Health Department Food Safety Code Standards',
-            'Insulated Hot/Cold Thermal Containers (Hot Food ≥140°F, Cold Foods ≤40°F)',
-            'Tamper-Evident Bag Seals mandatory; driver never opens prepared food packaging',
-            'Direct Curbside or Counter Hand-off with zero contact options',
-            'Allergen Separation Protocols and spilled order replacement guarantees'
+            'Merchant prepares and packs food under the Michigan Food Law and Detroit Health Department rules.',
+            'Drivers carry food in insulated bags (hot food at 140°F or above, cold food at 40°F or below).',
+            'Bags are sealed by the Merchant; the driver never opens food packaging.',
+            'Curbside, counter or no-contact handoff, with the receiver name recorded.',
+            'Who pays to replace a spilled or damaged order is set in Section 4.'
           ]
         };
       case 'grocery':
         return {
           title: 'Supermarket, Produce & Bulk Grocery Logistics',
           clauses: [
-            'Produce & Meat Refrigerator Transport within 45-minute delivery window',
-            'Digital Barcode Scan & Weight Verification at Store Pickup',
-            'Real-Time Customer Substitution Approval via Integrated PWA Webhooks',
-            'Heavy Cargo Handling (up to 50 lbs cases of water/canned goods)',
-            'Reusable Tote Return & Environmental Packaging Compliance'
+            'Cold and frozen items travel in Merchant-supplied insulated totes and are delivered within the agreed window.',
+            'Merchant confirms the order is complete before the driver accepts it.',
+            'Substitutions are approved by the customer with the Merchant before pickup.',
+            'Single cases up to 50 lbs; heavier orders are scheduled as freight.',
+            'Reusable totes, if used, are returned on the next delivery.'
           ]
         };
       case 'bigbox':
       default:
         return {
-          title: 'Retail Big-Box, High-Value Electronics & Hardware (GameStop, Home Depot)',
+          title: 'Retail, Electronics & Hardware Delivery',
           clauses: [
-            'High-Value Asset Protection: Consoles, GPUs, Power Tools, & Building Materials',
-            '4-Digit OTP PIN Delivery Confirmation: Customer must provide unique code before package handoff',
-            'Zero Account Fraud Protection backed by Optional Stripe Identity & 4-Digit PIN',
-            'Oversized Cargo Handling: Secure straps, weather-tight trunk/cargo bed protection',
-            'Anti-Theft Serial Number Scan at store dispatch dock'
+            'High-value items (electronics, power tools, building materials) are handed only to the named customer, whose name is recorded at handoff.',
+            'Merchant records serial numbers before release; the driver does not open packages.',
+            'Oversized items are strapped and kept dry; items that do not fit a passenger vehicle are scheduled as freight.',
+            'If no one is there to receive a high-value item, the driver returns it to the Merchant.',
+            'Provider does not verify the identity of the Merchant\'s buyer; payment fraud screening stays with the Merchant.'
           ]
         };
     }
@@ -103,20 +103,20 @@ export const CommercialContractModal: React.FC<CommercialContractModalProps> = (
   const details = getCategoryDetails();
 
   const generatedContractText = `================================================================================
-MASTER COMMERCIAL DELIVERY & LOGISTICS SERVICE LEVEL AGREEMENT (SLA)
-STEARSAFE LLC • MICHIGAN LICENSED TNC & COMMERCIAL MOBILITY INITIATIVE
+DRAFT FOR DISCUSSION: NOT SIGNED. HAVE A MICHIGAN ATTORNEY REVIEW BEFORE SIGNING.
+COMMERCIAL DELIVERY SERVICE AGREEMENT
+STEARSAFE DELIVERY
 ================================================================================
 
 PARTIES:
-1. LOGISTICS PROVIDER: STEARSAFE LLC (State of Michigan Licensed TNC Operator)
-   Detroit Headquarters: Detroit, Michigan, USA
-   Platform: Hands-Free Dispatch, 4-Digit PIN Custody & Zero-Data-Sale Architecture
-   Contact: support@tearschannel.online · (313) 510-3610 · app.stearsafe.com
+1. PROVIDER: STEARSAFE (EIN 42-5310626), operating the STEARSafe app (patent pending)
+   Business address: [business mailing address]
+   Contact: Jeanell Land, Founder · (313) 510-3610
 
 2. COMMERCIAL MERCHANT: ${merchantName}
    Operations Department: ${merchantContact}
    Operational Territory: ${territory}
-   Agreement Effective Date: ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+   Effective Date: [date both parties sign]
 
 --------------------------------------------------------------------------------
 1. SCOPE OF SERVICES & CATEGORY SPECIFICATIONS:
@@ -131,57 +131,59 @@ PARTIES:
 ${details.clauses.map((c, i) => `   2.${i + 1}. ${c}`).join('\n')}
 
 3. SERVICE LEVEL AGREEMENT (SLA) & PERFORMANCE STANDARDS:
-   - Maximum Pickup Dispatch Latency: 15 minutes from order confirmation.
-   - Guaranteed Delivery Window: ${slaTime} minutes from store dock release.
-   - On-Time Fulfillment Target: ≥98.5% across all calendar months.
-   - Zero-Tolerance Sobriety & Fatigue Safety: All STEARSafe drivers comply with
-     0.00% BAC zero-tolerance rules, on-device 8-metric voice safety checks
-     (no voice recordings stored), and mandatory 2-hour rest breaks.
+   - Target pickup: a driver is assigned within 15 minutes of the order.
+   - Target delivery window: ${slaTime} minutes from pickup.
+   - These are targets, not guarantees. Late deliveries are reviewed monthly;
+     remedies, if any, are set in Section 8.
+   - Drivers pass a background check, carry a profile photo, and stop for a
+     15-minute break after two hours of continuous driving.
 
 4. RATE STRUCTURE & REVENUE ALLOCATION:
-   - Base Delivery Fee: $${baseFee} per trip (includes first 3 miles).
-   - Mileage Surcharge: $${perMileFee} per additional mile.
-   - Merchant Commission Split: 70% directly disbursed to Certified Driver; 
-     30% retained for STEARSafe Platform Maintenance, Insurance & Technology.
-   - Billing Terms: Bi-weekly electronic ACH invoicing with Net-15 terms.
+   - Base delivery fee: $${baseFee} per trip (includes the first 3 miles).
+   - Mileage: $${perMileFee} per additional mile.
+   - Of each delivery fee, 80% is paid to the driver and 20% is kept by Provider.
+     Tips go 100% to the driver.
+   - Billing: invoiced every two weeks, due within 15 days.
+   - Damaged or spilled orders: [who pays, and up to what amount].
 
 5. VERIFICATION, FRAUD PREVENTION & PROOF OF DELIVERY:
-   - All drivers complete background screening, Michigan PA 345 vehicle safety
-     compliance, and optional Stripe Identity verification (zero stored biometrics).
-   - Deliveries require GPS Geofenced Proof of Delivery (POD) and, for
-     high-value parcels, a 4-digit customer OTP PIN confirmation code.
-   - Customer delivery names and drop-off addresses in Food Safety Hub are
-     automatically wiped 24 hours after order completion.
+   - Drivers hold a valid driver's license, pass a background check and
+     carry a profile photo shown to the Merchant and recipient.
+   - Each delivery records the name of the person who received it and the
+     time of handoff.
+   - Chargebacks on the Merchant's own sales remain the Merchant's.
 
 6. INSURANCE, INDEMNIFICATION & CARGO COVERAGE:
-   - Commercial Automobile Liability: $1,000,000 Combined Single Limit.
-   - Cargo & In-Transit Loss Protection: Up to $${insuranceCoverage} per shipment.
-   - Provider maintains active commercial TNC and statutory liability policies.
+   - Auto liability: [insurer, policy limits]; certificate of insurance attached.
+   - Cargo loss or damage in transit: up to $${insuranceCoverage || '[amount]'} per delivery.
+   - Each party is responsible for its own employees and contractors.
 
 7. TERMINATION & DISPUTE RESOLUTION:
-   - Either party may terminate with 30 days written electronic notice.
-   - Governed by the laws of the State of Michigan and Wayne County.
+   - Either party may end this agreement with 30 days' written notice.
+   - Michigan law applies; disputes are heard in Wayne County.
+
+8. REMEDIES FOR MISSED TARGETS: [to be agreed]
 
 --------------------------------------------------------------------------------
-EXECUTED BY DULY AUTHORIZED REPRESENTATIVES:
+SIGNATURES (sign only after attorney review):
 
-FOR: STEARSAFE LLC
-Signature: /s/ Authorized Officer, STEARSAFE LLC
-Name: STEARSAFE LLC Operations
-Title: Michigan Licensed TNC Operator
-Date: ${new Date().toLocaleDateString()}
+FOR: STEARSAFE
+Signature: ____________________________________
+Name: Jeanell Land
+Title: Founder
+Date: _________________________________________
 
 FOR: ${merchantName}
 Signature: ____________________________________
 Name: _________________________________________
-Title: Authorized Operations Director / Store General Manager
+Title: _________________________________________
 Date: _________________________________________
 ================================================================================`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(generatedContractText);
     setCopied(true);
-    speakText("Commercial Delivery Agreement copied to clipboard.");
+    speakText("Draft agreement copied.");
     setTimeout(() => setCopied(false), 3000);
   };
 
@@ -189,12 +191,12 @@ Date: _________________________________________
     const element = document.createElement("a");
     const file = new Blob([generatedContractText], { type: 'text/plain;charset=utf-8' });
     element.href = URL.createObjectURL(file);
-    element.download = `STEARSafe-Commercial-Delivery-Contract-${category.toUpperCase()}.txt`;
+    element.download = `STEARSafe-Delivery-Agreement-DRAFT-${category}.txt`;
     document.body.appendChild(element);
     element.click();
     document.body.removeChild(element);
     setDownloadSuccess(true);
-    speakText("Contract downloaded successfully.");
+    speakText("Draft agreement downloaded.");
     setTimeout(() => setDownloadSuccess(false), 3000);
   };
 
@@ -214,11 +216,11 @@ Date: _________________________________________
                   Commercial Delivery Contract & Merchant Portal Guide
                 </h2>
                 <span className="px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 text-[10px] font-mono font-bold">
-                  B2B Master SLA
+                  Draft
                 </span>
               </div>
               <p className="text-xs text-neutral-400">
-                Food, Medical Supplies, Supermarkets, GameStop & Home Depot Partnership Blueprints
+                Draft agreements for restaurants, pharmacies, grocers and retailers
               </p>
             </div>
           </div>
@@ -287,10 +289,10 @@ Date: _________________________________________
                   <button
                     onClick={() => {
                       setCategory('bigbox');
-                      setMerchantName('Home Depot & GameStop Detroit Stores');
+                      setMerchantName('[Merchant legal name]');
                       setBaseFee('9.50');
                       setPerMileFee('1.75');
-                      speakText("Selected Retail Big-Box and Electronics SLA.");
+                      speakText("Selected retail delivery.");
                     }}
                     className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                       category === 'bigbox'
@@ -299,17 +301,17 @@ Date: _________________________________________
                     }`}
                   >
                     <Gamepad2 className="w-5 h-5 text-amber-400 mb-1" />
-                    <div className="text-xs font-bold text-white">Home Depot & GameStop</div>
-                    <div className="text-[10px] text-neutral-400">High-value, OTP PIN, tools</div>
+                    <div className="text-xs font-bold text-white">Retail & Hardware</div>
+                    <div className="text-[10px] text-neutral-400">High-value, tools, electronics</div>
                   </button>
 
                   <button
                     onClick={() => {
                       setCategory('medical');
-                      setMerchantName('Detroit Medical Center & Community Pharmacies');
+                      setMerchantName('[Merchant legal name]');
                       setBaseFee('12.00');
                       setPerMileFee('2.00');
-                      speakText("Selected Medical Supplies and Cold Chain SLA.");
+                      speakText("Selected pharmacy delivery.");
                     }}
                     className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                       category === 'medical'
@@ -319,16 +321,16 @@ Date: _________________________________________
                   >
                     <Pill className="w-5 h-5 text-teal-400 mb-1" />
                     <div className="text-xs font-bold text-white">Medical & Pharmacy</div>
-                    <div className="text-[10px] text-neutral-400">HIPAA, cold-chain, seals</div>
+                    <div className="text-[10px] text-neutral-400">BAA, sealed, cooler</div>
                   </button>
 
                   <button
                     onClick={() => {
                       setCategory('grocery');
-                      setMerchantName('Meijer / Kroger Metro Detroit Hub');
+                      setMerchantName('[Merchant legal name]');
                       setBaseFee('8.00');
                       setPerMileFee('1.25');
-                      speakText("Selected Supermarket and Bulk Grocery SLA.");
+                      speakText("Selected grocery delivery.");
                     }}
                     className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                       category === 'grocery'
@@ -344,10 +346,10 @@ Date: _________________________________________
                   <button
                     onClick={() => {
                       setCategory('food');
-                      setMerchantName('Detroit Restaurant Collective & Catering');
+                      setMerchantName('[Merchant legal name]');
                       setBaseFee('6.50');
                       setPerMileFee('1.25');
-                      speakText("Selected Food and Restaurant Delivery SLA.");
+                      speakText("Selected restaurant delivery.");
                     }}
                     className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                       category === 'food'
@@ -391,12 +393,37 @@ Date: _________________________________________
 
                 <div>
                   <label className="text-[11px] font-semibold text-neutral-400 block mb-1">
-                    Target SLA Delivery Time
+                    Target Delivery Window (minutes)
                   </label>
                   <input
                     type="text"
                     value={slaTime}
                     onChange={(e) => setSlaTime(e.target.value)}
+                    className="w-full px-3 py-1.5 rounded-xl bg-neutral-950 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-neutral-400 block mb-1">
+                    Per Additional Mile ($)
+                  </label>
+                  <input
+                    type="text"
+                    value={perMileFee}
+                    onChange={(e) => setPerMileFee(e.target.value)}
+                    className="w-full px-3 py-1.5 rounded-xl bg-neutral-950 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-neutral-400 block mb-1">
+                    Cargo Coverage per Delivery ($, from your policy)
+                  </label>
+                  <input
+                    type="text"
+                    value={insuranceCoverage}
+                    placeholder="Leave blank until your insurer confirms"
+                    onChange={(e) => setInsuranceCoverage(e.target.value)}
                     className="w-full px-3 py-1.5 rounded-xl bg-neutral-950 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
                   />
                 </div>
@@ -409,7 +436,7 @@ Date: _________________________________________
                     Live Agreement Preview:
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono font-bold">
-                    Michigan & Federal Compliant
+                    Draft: attorney review needed
                   </span>
                 </div>
 
@@ -427,7 +454,7 @@ Date: _________________________________________
                     className="px-3.5 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-neutral-950 font-black text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-md shadow-cyan-600/20"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>{downloadSuccess ? 'Downloaded!' : 'Download Official SLA'}</span>
+                    <span>{downloadSuccess ? 'Downloaded!' : 'Download draft'}</span>
                   </button>
                 </div>
               </div>
@@ -447,7 +474,7 @@ Date: _________________________________________
               <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-3">
                 <Sparkles className="w-5 h-5 shrink-0 text-amber-400" />
                 <span>
-                  <strong>Merchant Strategy:</strong> National chains like Home Depot & GameStop partner at two levels: local store manager emergency courier dispatch, or regional corporate B2B Pro Desk accounts.
+                  <strong>Merchant strategy:</strong> Start with local, owner-run Detroit stores and restaurants that can say yes on the spot. Chain stores usually route delivery deals through their corporate offices.
                 </span>
               </div>
 
@@ -457,13 +484,13 @@ Date: _________________________________________
                 <div className="p-4 rounded-2xl bg-neutral-900 border border-white/10 space-y-2">
                   <div className="flex items-center gap-2 text-cyan-400 font-bold text-xs">
                     <span className="w-5 h-5 rounded-full bg-cyan-500/20 flex items-center justify-center text-[10px]">1</span>
-                    <span>Target the "Pro Desk" & Store Manager</span>
+                    <span>Talk to the person who can say yes</span>
                   </div>
                   <p className="text-xs text-neutral-300">
-                    At <strong>Home Depot</strong>, walk directly into the <strong>Pro Desk</strong> (Contractor Services). Contractors constantly need emergency same-day delivery of drywall, fittings, and power tools to active job sites when jobs stall.
+                    At a <strong>hardware store</strong>, ask for the contractor or pro desk. Contractors often need same-day delivery of materials and tools to job sites.
                   </p>
                   <p className="text-xs text-neutral-400">
-                    At <strong>GameStop</strong>, speak with the Store Leader regarding console launch day deliveries and trade-in pickups where porch piracy is a massive concern.
+                    At an <strong>electronics store</strong>, ask the store manager about launch-day deliveries, where porch theft is a worry.
                   </p>
                 </div>
 
@@ -471,12 +498,12 @@ Date: _________________________________________
                 <div className="p-4 rounded-2xl bg-neutral-900 border border-white/10 space-y-2">
                   <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs">
                     <span className="w-5 h-5 rounded-full bg-emerald-500/20 flex items-center justify-center text-[10px]">2</span>
-                    <span>Present the 3 Advantages of STEARSafe</span>
+                    <span>Show three things STEARSafe does today</span>
                   </div>
                   <ul className="text-xs text-neutral-300 space-y-1.5 list-disc pl-4">
-                    <li><strong>Zero Account Fraud:</strong> Optional Stripe Identity verification and 4-digit PIN custody stop fraudulent delivery orders with zero biometric storage.</li>
-                    <li><strong>4-Digit OTP PIN:</strong> Driver cannot complete order without recipient's secret PIN.</li>
-                    <li><strong>Sober Drivers (0.00% BAC):</strong> Michigan Licensed TNC safety standards and zero-tolerance policy.</li>
+                    <li><strong>Verified drivers:</strong> Background checks and a profile photo on every delivery.</li>
+                    <li><strong>Proof of delivery:</strong> The receiver's name and handoff time are recorded on every drop.</li>
+                    <li><strong>Rested drivers:</strong> A 15-minute break after two hours of continuous driving.</li>
                   </ul>
                 </div>
 
@@ -487,8 +514,8 @@ Date: _________________________________________
                     <span>Required Business Documentation</span>
                   </div>
                   <ul className="text-xs text-neutral-300 space-y-1 list-disc pl-4">
-                    <li>IRS Form W-9 (STEARSAFE LLC EIN)</li>
-                    <li>Certificate of Insurance (COI) naming merchant as Additional Insured ($1M auto liability)</li>
+                    <li>IRS Form W-9 with your company's legal name and EIN</li>
+                    <li>Certificate of insurance from your insurer (many merchants ask to be named as additional insured)</li>
                     <li>Direct Deposit ACH Authorization Form for weekly payouts</li>
                   </ul>
                 </div>
@@ -500,7 +527,7 @@ Date: _________________________________________
                     <span>Pilot Program Agreement (14-30 Days)</span>
                   </div>
                   <p className="text-xs text-neutral-300">
-                    Propose a zero-risk 14-day test pilot in 2-3 local Detroit zip codes (e.g., 48226, 48201, 48202). Offer guaranteed 45-minute delivery for their top 50 daily orders.
+                    Propose a 14-day pilot in 2 to 3 Detroit zip codes (for example 48226, 48201, 48202) with a 45-minute target window, then review the results together.
                   </p>
                 </div>
 
@@ -519,7 +546,7 @@ Date: _________________________________________
                   <span>How to Link Separate Progressive Web Apps (PWAs)</span>
                 </div>
                 <p>
-                  To serve food, medical, grocery, and retail businesses efficiently, you don't need one bloated app. The industry standard is <strong>3 Specialized PWAs</strong> that share the exact same central database and dispatch backend:
+                  To serve food, medical, grocery, and retail businesses efficiently, you don't need one bloated app. Planned (not built yet): <strong>3 small web apps</strong> that share STEARSafe's one dispatch system:
                 </p>
               </div>
 
@@ -530,9 +557,9 @@ Date: _________________________________________
                   <div className="text-xs font-mono font-bold text-amber-400">PWA 1: MERCHANT HUB</div>
                   <div className="text-xs font-bold text-white">"STEARSafe Store Terminal"</div>
                   <p className="text-[11px] text-neutral-400">
-                    Runs on store iPads/tablets at Home Depot Pro Desk or restaurant counters. Stores tap "Ready for Pickup", print bag labels, and set package weight.
+                    Runs on a store tablet or restaurant counter. Stores tap "Ready for Pickup", print bag labels, and set package weight.
                   </p>
-                  <div className="text-[10px] font-mono text-cyan-400">URL: app.stearsafe.com/?view=ring</div>
+                  <div className="text-[10px] font-mono text-cyan-400">URL: store.stearsafe.com</div>
                 </div>
 
                 {/* PWA 2 */}
@@ -540,9 +567,9 @@ Date: _________________________________________
                   <div className="text-xs font-mono font-bold text-emerald-400">PWA 2: DRIVER COCKPIT</div>
                   <div className="text-xs font-bold text-white">"STEARSafe Driver Portal"</div>
                   <p className="text-[11px] text-neutral-400">
-                    Runs hands-free on driver phones. Alerts drivers to nearby store pickups, guides them with turn-by-turn navigation, and captures POD photo + OTP PIN.
+                    Runs on driver phones. Shows nearby store pickups, opens navigation, and records who received each delivery.
                   </p>
-                  <div className="text-[10px] font-mono text-cyan-400">URL: app.stearsafe.com/?view=driver</div>
+                  <div className="text-[10px] font-mono text-cyan-400">URL: driver.stearsafe.com</div>
                 </div>
 
                 {/* PWA 3 */}
@@ -550,9 +577,9 @@ Date: _________________________________________
                   <div className="text-xs font-mono font-bold text-purple-400">PWA 3: CONSUMER TRACKER</div>
                   <div className="text-xs font-bold text-white">"STEARSafe Order Live Radar"</div>
                   <p className="text-[11px] text-neutral-400">
-                    Sent via SMS text link to the customer. No app download required! Live map tracking shows the driver approaching with their order and displays the 4-digit OTP PIN.
+                    Sent via SMS text link to the customer. No app download required! Live map tracking shows the driver approaching with their order.
                   </p>
-                  <div className="text-[10px] font-mono text-cyan-400">URL: app.stearsafe.com/?view=mobility</div>
+                  <div className="text-[10px] font-mono text-cyan-400">URL: track.stearsafe.com</div>
                 </div>
 
               </div>
@@ -564,17 +591,16 @@ Date: _________________________________________
                   <span>The 1-Click Order Webhook Connection</span>
                 </div>
                 <p className="text-xs text-neutral-300">
-                  When a separate PWA (like Shopify, WooCommerce, or custom merchant POS) receives an order, it sends a JSON payload to your central STEARSafe dispatch endpoint:
+                  Planned: when a store system (for example Shopify, WooCommerce or a point-of-sale) receives an order, it would send STEARSafe a message like this. This endpoint does not exist yet.
                 </p>
                 <div className="p-3 rounded-xl bg-neutral-900 font-mono text-[11px] text-cyan-300 overflow-x-auto">
 {`POST /api/v1/dispatch-order
 {
-  "merchantId": "HOME-DEPOT-DETROIT-04",
-  "category": "hardware_bigbox",
-  "orderNumber": "HD-98421",
-  "otpRequired": true,
-  "pickup": { "address": "Merchant Storefront, Detroit, MI" },
-  "dropoff": { "address": "Customer Drop-Off Zone, Detroit, MI" },
+  "merchantId": "SAMPLE-STORE-01",
+  "category": "retail",
+  "orderNumber": "A-1001",
+  "pickup": { "address": "[store address]" },
+  "dropoff": { "address": "[customer address]" },
   "items": ["Cordless Drill Kit", "Drywall Screws 5lb"],
   "slaMinutes": 45,
   "deliveryFee": 9.50
@@ -590,7 +616,7 @@ Date: _________________________________________
         {/* Modal Footer */}
         <div className="p-4 border-t border-white/10 bg-[#0c1427] flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs text-neutral-400">
-            Certified by STEARSafe Commercial Legal & Fleet Dispatch • Detroit, MI
+            Draft template, not legal advice. Have a Michigan attorney review before anyone signs.
           </div>
 
           <button

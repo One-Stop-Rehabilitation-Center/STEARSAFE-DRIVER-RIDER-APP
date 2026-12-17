@@ -1,14 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { MapPin, Car, Flag, CheckCircle2, Clock, Video } from 'lucide-react';
-import { DriverSafetyBadge } from './DriverSafetyBadge';
 
 interface TripProgressStepperProps {
   pickup: string;
   destination: string;
   eta: string;
   driverName: string;
-  driverState?: string;
-  driverZipLast3?: string;
   onCompleteTrip?: () => void;
 }
 
@@ -17,8 +14,6 @@ export const TripProgressStepper: React.FC<TripProgressStepperProps> = ({
   destination,
   eta,
   driverName,
-  driverState = 'MI',
-  driverZipLast3 = '201',
   onCompleteTrip,
 }) => {
   const [transitProgress, setTransitProgress] = useState<number>(28);
@@ -45,19 +40,14 @@ export const TripProgressStepper: React.FC<TripProgressStepperProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h3 className="text-base sm:text-lg font-bold text-white">Live Trip Progress</h3>
-          <div className="text-xs text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
-            <span>Driver:</span>
-            <DriverSafetyBadge
-              driverName={driverName}
-              stateCode={driverState}
-              zipLast3={driverZipLast3}
-            />
+          <p className="text-xs text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span>Pilot {driverName}</span>
             <span aria-hidden="true">·</span>
             <span className="text-blue-300 inline-flex items-center gap-1">
               <Video className="w-3.5 h-3.5 text-cyan-400" />
               <span>Ring In-Cabin + Curb Cam Watch</span>
             </span>
-          </div>
+          </p>
         </div>
         <div className="flex items-center gap-2 text-xs sm:text-sm font-mono tabular-nums text-cyan-300 font-semibold">
           <Clock className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -98,7 +88,7 @@ export const TripProgressStepper: React.FC<TripProgressStepperProps> = ({
           <div className="min-w-0">
             <div className="text-xs font-bold text-emerald-400">1. Pickup Confirmed</div>
             <div className="text-sm font-semibold text-white truncate max-w-[220px]">{pickup}</div>
-            <div className="text-xs text-neutral-400">FaceMatch &amp; 0.00% BAC clear</div>
+            <div className="text-xs text-neutral-400">Driver and vehicle details shown</div>
           </div>
         </div>
 
@@ -167,7 +157,7 @@ export const TripProgressStepper: React.FC<TripProgressStepperProps> = ({
             onClick={onCompleteTrip}
             className="min-h-[46px] px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold text-xs sm:text-sm transition-colors cursor-pointer sm:ml-auto"
           >
-            Confirm Safe Arrival &amp; Save STEARSafe Trip
+            Confirm Safe Arrival &amp; Save Trip
           </button>
         )}
       </div>

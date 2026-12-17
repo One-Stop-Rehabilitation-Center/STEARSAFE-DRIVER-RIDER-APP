@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "S.T.E.A.R.S.afe Rider & Driver Portal",
+  "name": "STEARSafe",
   "short_name": "STEARSafe",
-  "description": "Michigan Licensed TNC Operator: Ring-verified safe rides, anti-theft delivery claims, phone-native SOS alerts, STEARSafe Drive Score history, and Smart TV Alexa voice control.",
+  "description": "Safe rides, long-haul freight, escort/pilot cars and medical courier in one app, with one-tap SOS and verified drivers.",
   "start_url": "/",
   "scope": "/",
   "dir": "ltr",
@@ -28,17 +28,15 @@
   "prefer_related_applications": false,
   "related_applications": [
     {
-      "platform": "play",
-      "id": "com.tearschannel.stearsafe",
-      "url": "https://play.google.com/store/apps/details?id=com.tearschannel.stearsafe"
-    },
-    {
       "platform": "webapp",
-      "url": "https://app.stearsafe.com/manifest.json"
+      "url": "https://stearsafe.com/manifest.json"
     }
   ],
   "launch_handler": {
-    "client_mode": ["focus-existing", "auto"]
+    "client_mode": [
+      "focus-existing",
+      "auto"
+    ]
   },
   "handle_links": "preferred",
   "edge_side_panel": {
@@ -64,64 +62,13 @@
     {
       "action": "/?view=mobility&file=1",
       "accept": {
-        "application/json": [".stearsafe"]
+        "application/json": [
+          ".stearsafe"
+        ]
       }
     }
   ],
-  "shortcuts": [
-    {
-      "name": "Book STEARSafe Ride",
-      "short_name": "Safe Ride",
-      "description": "Anti-Drunk, Anti-Sleepy, Ring-verified safe ride dispatch",
-      "url": "/?view=mobility",
-      "icons": [
-        {
-          "src": "/pwa-192x192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "Driver Safety Cockpit",
-      "short_name": "Driver",
-      "description": "Voice-controlled driver sobriety & vigilance cockpit",
-      "url": "/?view=driver",
-      "icons": [
-        {
-          "src": "/pwa-192x192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "Ring Security & Package Claims",
-      "short_name": "Ring Guard",
-      "description": "Verify delivered packages, dual-cam watch & theft claims",
-      "url": "/?view=ring",
-      "icons": [
-        {
-          "src": "/pwa-192x192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "Watch T.E.A.R.S. Channel TV",
-      "short_name": "TEARS TV",
-      "description": "Watch Detroit Live Community News & 70/30 Cinema OTT",
-      "url": "/?view=tv",
-      "icons": [
-        {
-          "src": "/pwa-192x192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    }
-  ],
+  "shortcuts": [],
   "icons": [
     {
       "src": "/apple-touch-icon.png",
@@ -154,14 +101,14 @@
       "sizes": "1376x768",
       "type": "image/jpeg",
       "form_factor": "wide",
-      "label": "STEARSafe Michigan Licensed TNC Rider Portal with 4-Digit Pickup PIN and STEARSafe Drive Score"
+      "label": "STEARSafe Rider Portal with Animated Trip Stepper and STEARSafe Drive Score History"
     },
     {
       "src": "/screenshots/stearsafe-ring-security.jpg",
       "sizes": "1376x768",
       "type": "image/jpeg",
       "form_factor": "wide",
-      "label": "STEARSafe x Amazon Ring Curb Arrival Watch, Package Claims and Safety Zones"
+      "label": "STEARSafe x Amazon Ring Dual-Camera Watch, Package Theft Claims and Safety Zones"
     },
     {
       "src": "/screenshots/stearsafe-smart-tv.jpg",
@@ -171,25 +118,11 @@
       "label": "STEARSafe 10-Foot Smart TV and Alexa Voice Remote Mode"
     },
     {
-      "src": "/screenshots/play-phone-1-rider-pin.png",
-      "sizes": "1080x1920",
-      "type": "image/png",
+      "src": "/screenshots/stearsafe-mobile-rider.jpg",
+      "sizes": "768x1376",
+      "type": "image/jpeg",
       "form_factor": "narrow",
-      "label": "STEARSafe Rider Portal with Michigan Licensed TNC Status and 4-Digit Pickup PIN"
-    },
-    {
-      "src": "/screenshots/play-phone-2-driver-cockpit.png",
-      "sizes": "1080x1920",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "STEARSafe Driver Cockpit with On-Device Voice Safety Check, 85% (5-Star) / 80% Driver Share and PA 345 Inspection"
-    },
-    {
-      "src": "/screenshots/play-phone-3-safety-shield.png",
-      "sizes": "1080x1920",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "STEARSafe Safety Shield with Ride Check-Ins, On-Device Safe Word and Silent SOS"
+      "label": "STEARSafe Mobile Rider Safety App with Live Trip Progress, Ring Watch and One-Tap SOS"
     }
   ]
 }
