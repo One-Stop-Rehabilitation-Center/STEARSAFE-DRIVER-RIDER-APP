@@ -3,6 +3,8 @@
 // What it does (patent claim 1, last step: "restrict engine restart upon vehicle halt"):
 //   - Reads ignition (wired input) and vehicle speed (OBD-II PID 0x0D over the CAN bus).
 //   - Accepts LOCK only when the ignition is OFF and speed is 0. A lock only stops the NEXT crank of the starter.
+//   - VALET ("valet25"): unlocks for the valet and starts a timer. When the time is up, the module locks itself the
+//     first moment the car is parked with the ignition off, even with no phone or cell signal. Never while running.
 //   - Never cuts a running engine, fuel, spark, brakes or steering.
 //   - The relay contact is NORMALLY CLOSED in the starter-trigger wire: no power to the module = car starts.
 //   - Commands must carry the STEARSafe server's HMAC-SHA256 signature; replays are refused.
@@ -39,6 +41,8 @@ bool ignOn = false;
 int speedMph = -1;          // -1 = unknown
 unsigned long ignOffSinceMs = 0;
 unsigned long lastSpeedMs = 0;
+bool valetArmed = false;    // valet timer running (lost on power loss: the car then starts normally)
+unsigned long valetUntilMs = 0;
 
 BLECharacteristic *statusChar;
 BLECharacteristic *resultChar;
@@ -100,9 +104,16 @@ void applyRelay() {
   digitalWrite(PIN_RELAY, locked ? HIGH : LOW);
 }
 
+// Seconds left on the valet timer (0 once time is up). Signed math so it can't wrap around.
+long valetSecondsLeft() {
+  long left = (long)(valetUntilMs - millis());
+  return left > 0 ? left / 1000 : 0;
+}
+
 void publishStatus() {
   String s = String("{\"v\":1,\"id\":\"") + moduleId + "\",\"ign\":" + (ignOn ? 1 : 0) + ",\"mph\":" +
-             (speedMph < 0 ? String("null") : String(speedMph)) + ",\"lock\":" + (locked ? 1 : 0) + "}";
+             (speedMph < 0 ? String("null") : String(speedMph)) + ",\"lock\":" + (locked ? 1 : 0) +
+             ",\"valet\":" + (valetArmed ? String(valetSecondsLeft()) : String("null")) + "}";
   statusChar->setValue(s.c_str());
   statusChar->notify();
 }
@@ -124,18 +135,31 @@ void handleCommand(const String &j) {
   String a = jsonStr(j, "a");
   String exp = jsonNum(j, "exp");
   String sig = jsonStr(j, "sig");
-  if (cid.length() == 0 || (a != "lock" && a != "unlock") || exp.length() == 0) return;
+  int valetMin = a.startsWith("valet") ? a.substring(5).toInt() : 0;
+  bool isValet = valetMin >= 5 && valetMin <= 120 && a == String("valet") + valetMin;
+  if (cid.length() == 0 || (a != "lock" && a != "unlock" && !isValet) || exp.length() == 0) return;
   if (!sameConstantTime(hmacHex(cid + ":" + a + ":" + exp), sig)) return;  // not from the STEARSafe server
   if (alreadyUsed(cid)) return;                                           // replay
   usedIds[usedNext] = cid;
   usedNext = (usedNext + 1) % 16;
 
+  if (isValet) {
+    locked = false;                                                       // the valet can start and park the car
+    valetArmed = true;
+    valetUntilMs = millis() + (unsigned long)valetMin * 60000UL;
+    prefs.putBool("locked", false);
+    applyRelay();
+    sendResult(cid, "valet");
+    publishStatus();
+    return;
+  }
   if (a == "lock") {
     if (!stationaryAndOff()) { sendResult(cid, "failed"); return; }       // never while running or moving
     locked = true;
   } else {
     locked = false;
   }
+  valetArmed = false;                                                     // any owner command ends valet mode
   prefs.putBool("locked", locked);
   applyRelay();
   sendResult(cid, locked ? "locked" : "unlocked");
@@ -243,6 +267,14 @@ void loop() {
   readCan();
   // Belt and braces: if motion is ever seen while the relay is energised, release it.
   if (locked && speedMph > 0 && millis() - lastSpeedMs < 1000) { locked = false; prefs.putBool("locked", false); applyRelay(); }
+  // Valet time is up: lock the first moment the car is parked with the ignition off (never while running).
+  if (valetArmed && (long)(millis() - valetUntilMs) >= 0 && stationaryAndOff()) {
+    valetArmed = false;
+    locked = true;
+    prefs.putBool("locked", true);
+    applyRelay();
+    publishStatus();
+  }
   if (millis() - lastPublish > 2000) { lastPublish = millis(); publishStatus(); }
   delay(20);
 }

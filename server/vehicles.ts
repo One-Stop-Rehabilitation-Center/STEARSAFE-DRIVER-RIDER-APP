@@ -20,6 +20,7 @@ import { loadSafety } from './safety.ts';
 import { raiseAlert } from './vehicleAlerts.ts';
 import { LOAN_STATUSES, type LoanStatus } from '../shared/guard/alerts.ts';
 import { FAMILY_DRIVERS, canDrive, cleanUntil, currentDrivers } from '../shared/vehicle/familyDrivers.ts';
+import { VALET, cleanMinutes, valetAction } from '../shared/vehicle/valet.ts';
 import {
   PARTY_TYPES,
   canLock,
@@ -108,9 +109,9 @@ const COMMAND_TTL_MS = 24 * 60 * 60 * 1000;
  */
 export async function queueVehicleCommand(
   vehicleRef: FirebaseFirestore.DocumentReference,
-  action: 'lock' | 'unlock',
+  action: 'lock' | 'unlock' | `valet${number}`,
   requestedBy: string,
-  lockReason: 'owner' | 'lender' | 'safety_hold' | null = 'owner'
+  lockReason: 'owner' | 'lender' | 'safety_hold' | 'valet' | null = 'owner'
 ) {
   const cmd = await vehicleRef.collection('commands').add({ action, status: 'pending', requestedBy, lockReason, createdAtMs: now(), expiresAtMs: now() + COMMAND_TTL_MS });
   await pruneSub(vehicleRef.collection('commands'), 'createdAtMs', RETENTION.vehicleCommandDays).catch(() => {});
@@ -137,6 +138,7 @@ function publicVehicle(id: string, v: FirebaseFirestore.DocumentData) {
     lockReason: v.lockReason ?? null,
     restartHold: v.restartHold?.active ? { reason: v.restartHold.reason, sinceMs: v.restartHold.sinceMs } : null,
     pendingCommandId: v.pendingCommandId ?? null,
+    valet: v.valet ? { endsAtMs: v.valet.endsAtMs, minutes: v.valet.minutes, status: v.valet.status, armed: !!v.valet.armed } : null,
     stolen: !!v.stolen,
     policeReportNumber: v.policeReportNumber ?? null,
     liveLoc: v.liveLoc ?? null,
@@ -176,6 +178,45 @@ export function registerVehicleRoutes(app: Express) {
         return { id: d.id, nickname: v.nickname, make: v.make, model: v.model, plate: v.plate, locked: !!v.locked, pendingCommandId: v.pendingCommandId ?? null, guard: { paired: !!v.guard?.paired, tier: v.guard?.tier ?? null }, untilMs: v.familyDrivers[user.uid].untilMs ?? null, role: 'family' };
       });
     send(res, 200, { vehicles: vehicles.map((v, i) => ({ ...v, familyDrivers: currentDrivers(snap.docs[i].data().familyDrivers, now()) })), familyCars });
+  });
+
+  // ── Owner: valet mode. The valet gets N minutes (25 by default); then the car locks once it's parked. ──
+  app.post('/api/v1/vehicles/:id/valet/start', async (req, res) => {
+    const v = await ownedVehicle(req, res);
+    if (!v) return;
+    if (!v.data.guard?.paired) return send(res, 409, { error: 'Valet mode needs a Guard module installed in this car.' });
+    if (v.data.stolen) return send(res, 409, { error: 'This car is reported stolen.' });
+    if (v.data.pendingCommandId) return send(res, 409, { error: 'Another command is still waiting for the Guard module. Try again in a minute.' });
+    const minutes = cleanMinutes(req.body?.minutes);
+    if (!minutes) return send(res, 400, { error: `Pick ${VALET.minMinutes} to ${VALET.maxMinutes} minutes.` });
+    // Starting valet mode also unlocks the car for the valet, so it needs a fresh sign-in like Unlock.
+    if (v.data.locked) {
+      const decoded = await getAuth(firebase()!.app).verifyIdToken(String(req.headers.authorization || '').replace(/^Bearer /, ''));
+      if (now() / 1000 - decoded.auth_time > UNLOCK_REAUTH_MINUTES * 60) return send(res, 401, { error: 'For your safety, sign in again to unlock for the valet.', code: 'reauth' });
+    }
+    const last = v.data.liveLoc ?? v.data.lastEvent ?? null;
+    const startLoc = last && Number.isFinite(last.lat) && Number.isFinite(last.lng) ? { lat: last.lat, lng: last.lng } : null;
+    const commandId = await queueVehicleCommand(v.ref, valetAction(minutes) as `valet${number}`, v.user.uid, null);
+    await v.ref.update({ valet: { startedAtMs: now(), endsAtMs: now() + minutes * 60_000, minutes, startLoc, status: 'active', armed: false, told: {} } });
+    await logAccess(v.ref.id, { who: v.user.uid, whoName: 'You', action: `valet mode on (${minutes} minutes)` });
+    const lte = v.data.guard?.tier === 'lte';
+    send(res, 200, {
+      commandId,
+      minutes,
+      message: lte
+        ? `Valet mode is on. The valet has ${minutes} minutes to park. Then the car locks once it's parked, until you unlock it. You can see where it is until then.`
+        : `Valet mode is on. Keep STEARSafe open near the car for a moment so your phone can pass it to the Guard module. With a Bluetooth-only module you won't see the car's location, and you'll need to be at the car to unlock it.`,
+    });
+  });
+
+  // ── Owner: cancel valet mode without unlocking (for example the valet never took the car) ──
+  app.post('/api/v1/vehicles/:id/valet/end', async (req, res) => {
+    const v = await ownedVehicle(req, res);
+    if (!v) return;
+    if (!v.data.valet) return send(res, 200, { ok: true });
+    await v.ref.update({ valet: FieldValue.delete(), liveLoc: v.data.stolen ? v.data.liveLoc ?? null : null });
+    await logAccess(v.ref.id, { who: v.user.uid, whoName: 'You', action: 'valet mode ended' });
+    send(res, 200, { ok: true, locked: !!v.data.locked });
   });
 
   // ── Owner: invite a family or guest driver by link (adults with their own STEARSafe account) ──
@@ -376,7 +417,9 @@ export function registerVehicleRoutes(app: Express) {
     }
     if (!v.data.locked && !v.data.pendingCommandId) return send(res, 409, { error: 'This vehicle is not locked.' });
     const commandId = await queueVehicleCommand(v.ref, 'unlock', v.user.uid, null);
-    await logAccess(v.ref.id, { who: v.user.uid, whoName: v.whoName, action: 'unlock requested' });
+    // Unlocking when you're ready for the car ends valet mode (and stops sharing its location).
+    if (v.data.valet) await v.ref.update({ valet: FieldValue.delete(), liveLoc: v.data.stolen ? v.data.liveLoc ?? null : null });
+    await logAccess(v.ref.id, { who: v.user.uid, whoName: v.whoName, action: v.data.valet ? 'unlock requested (valet mode ended)' : 'unlock requested' });
     send(res, 200, { status: 'pending', commandId });
   });
 
@@ -412,7 +455,7 @@ export function registerVehicleRoutes(app: Express) {
     const commandId = clean(req.body?.commandId, 64);
     const result = req.body?.result;
     const signature = typeof req.body?.signature === 'string' ? req.body.signature : '';
-    if (!v?.guardSecret || !commandId || !['locked', 'unlocked', 'failed'].includes(result)) return send(res, 400, { error: 'Bad confirmation.' });
+    if (!v?.guardSecret || !commandId || !['locked', 'unlocked', 'failed', 'valet'].includes(result)) return send(res, 400, { error: 'Bad confirmation.' });
     // The module signs "commandId:result" with the secret shared at pairing. A phone can't fake this.
     const expected = crypto.createHmac('sha256', v.guardSecret).update(`${commandId}:${result}`).digest('hex');
     const a = Buffer.from(expected);
@@ -430,6 +473,11 @@ export function registerVehicleRoutes(app: Express) {
     if (result === 'unlocked') {
       update.locked = false;
       update.lockReason = null;
+    }
+    if (result === 'valet') {
+      update.locked = false;
+      update.lockReason = null;
+      if (v.valet) update['valet.armed'] = true;
     }
     await ref.update(update);
     await logAccess(ref.id, { who: 'guard', whoName: 'Guard module', action: `confirmed: ${result}` });

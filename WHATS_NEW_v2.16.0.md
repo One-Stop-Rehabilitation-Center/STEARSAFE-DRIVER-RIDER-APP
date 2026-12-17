@@ -78,3 +78,12 @@ Your Ring console said "Unable to deliver authorisation code". The old code coul
 - **High contrast** and **Less motion** in Settings → Easier to see and hear (kept on the phone).
 - **Family and guest drivers** (My vehicles): invite someone by a one-use link to lock and unlock your Guard-protected car from their own app. Adults only, up to 5, optional end date. They can't see where the car has been, a failed voice safety check still stops them from unlocking, every action shows in your access log, and you can remove them any time.
 - The old "mandatory beneficiary and trustee" form was **not** brought over: STEARSafe holds no money to inherit (driver pay goes straight to the driver's bank), it collected other people's birth dates, addresses and IDs, and it cited a law that doesn't exist.
+
+## Valet mode (Jeanell's design, Dec 17)
+- My vehicles → **Valet mode**: pick how long the valet has to park (**25 minutes** by default, 5–120). "Hand to valet" unlocks the car for the valet and starts the timer.
+- When time is up **and the car is parked with the engine off**, the starter locks, so nobody can drive it until you tap **"I'm ready for my car (unlock)."** A running or moving car is never locked; the lock only stops the next start.
+- The **Guard module keeps the timer itself**, so the lock happens even in a parking garage with no cell signal.
+- With the **LTE** Guard module you see **where your car is** until you unlock it, and you're told if valet time runs out while it's still being driven, or if it goes **more than 2 miles** from where you handed it over (joyride; this one also texts you if you set a number).
+- With a **Bluetooth-only** module the timed lock still works, but there's no location and you unlock it at the car.
+- Firmware updated (`hardware/guard-module`): new "valet" command, signed by the server like every other command. **The LTE part of the firmware (modem and GPS) still needs to be written by your hardware engineer**; the server side is ready (the module checks in every 30 seconds during valet mode and picks up signed commands in the reply).
+- Also fixed: an LTE car turned off somewhere new is now recorded as parked there (before, it could look like it was being towed).

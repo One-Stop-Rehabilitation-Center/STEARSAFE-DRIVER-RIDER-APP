@@ -1532,3 +1532,63 @@ console.log('ALL GROUP CHECKS PASSED');
   assert.equal(r.status, 404, 'removed: no more access');
   console.log('FD1 family drivers: owner invites by link, adults only, one use; they can lock/unlock but not see locations; safety hold still applies; owner can remove ✓ PASSED');
 }
+
+// ---- Valet mode ----
+{
+  const OWN = 'valetOwner', SECRET = 'v'.repeat(48);
+  await db.collection('users').doc(OWN).set({ name: 'Val Owner', email: 'val@example.com' });
+  await db.collection('vehicles').doc('valetCar').set({ ownerId: OWN, nickname: 'My Charger', guard: { paired: true, tier: 'lte', moduleId: 'GV1' }, guardSecret: SECRET, locked: false, lastEvent: { type: 'park', atMs: Date.now() - 60_000, lat: 42.3314, lng: -83.0458, speedMph: 0 } });
+  let r = await call('POST', '/api/v1/vehicles/valetCar/valet/start', OWN, { minutes: 3 });
+  assert.equal(r.status, 400);
+  r = await call('POST', '/api/v1/vehicles/valetCar/valet/start', 'someoneElse', { minutes: 25 });
+  assert.equal(r.status, 404);
+  r = await call('POST', '/api/v1/vehicles/valetCar/valet/start', OWN, {});
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.minutes, 25);
+  let car = (await db.collection('vehicles').doc('valetCar').get()).data();
+  const cmd1 = (await db.collection('vehicles').doc('valetCar').collection('commands').doc(car.pendingCommandId).get()).data();
+  assert.equal(cmd1.action, 'valet25');
+  // The module takes it and replies "valet" (signed).
+  r = await call('POST', '/api/v1/vehicles/valetCar/guard/confirm', 'module', { commandId: car.pendingCommandId, result: 'valet', signature: signResult(SECRET, car.pendingCommandId, 'valet') });
+  assert.equal(r.status, 200);
+  car = (await db.collection('vehicles').doc('valetCar').get()).data();
+  assert.equal(car.valet.armed, true); assert.equal(car.locked, false);
+  let t = Date.now();
+  const beat = (o: any) => {
+    t += 1000;
+    const flags = { ignitionOn: o.ign === 1, onBackupPower: false, caseOpen: false, movingEngineOff: false };
+    const sig = crypto.createHmac('sha256', SECRET).update(heartbeatPayload('GV1', t, flags)).digest('hex');
+    return call('POST', '/api/v1/guard/heartbeat', 'module', { vehicleId: 'valetCar', moduleId: 'GV1', atMs: t, ign: o.ign, bat: 0, case: 0, mov: 0, sig, lat: o.lat, lng: o.lng });
+  };
+  // Valet drives it to the garage: the owner can see where it is; the module checks in every 30 seconds.
+  r = await beat({ ign: 1, lat: 42.333, lng: -83.047 });
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.checkInSec, 30);
+  r = await call('GET', '/api/v1/vehicles', OWN);
+  const mine = r.body.vehicles.find((x: any) => x.id === 'valetCar');
+  assert.equal(mine.liveLoc.lat, 42.333); assert.equal(mine.valet.status, 'active');
+  // Time is up while the engine is still running: no lock, owner told.
+  await db.collection('vehicles').doc('valetCar').update({ 'valet.endsAtMs': Date.now() - 1000 });
+  r = await beat({ ign: 1, lat: 42.334, lng: -83.047 });
+  car = (await db.collection('vehicles').doc('valetCar').get()).data();
+  assert.equal(car.valet.status, 'overtime'); assert.ok(!car.pendingCommandId, 'never a lock while running');
+  // Parked, engine off: lock goes out in the reply, signed for this module only.
+  r = await beat({ ign: 0, lat: 42.334, lng: -83.047 });
+  car = (await db.collection('vehicles').doc('valetCar').get()).data();
+  assert.equal(car.valet.status, 'locked');
+  assert.equal(r.body.command.action, 'lock');
+  assert.equal(r.body.command.signature, signCommand(SECRET, r.body.command.commandId, 'lock', r.body.command.expiresAtMs));
+  await call('POST', '/api/v1/vehicles/valetCar/guard/confirm', 'module', { commandId: r.body.command.commandId, result: 'locked', signature: signResult(SECRET, r.body.command.commandId, 'locked') });
+  car = (await db.collection('vehicles').doc('valetCar').get()).data();
+  assert.equal(car.locked, true); assert.equal(car.lockReason, 'valet');
+  // Joyride alert when it goes more than 2 miles away.
+  await db.collection('vehicles').doc('valetCar').update({ 'valet.status': 'active', 'valet.endsAtMs': Date.now() + 600_000, locked: false, pendingCommandId: null });
+  r = await beat({ ign: 1, lat: 42.38, lng: -83.1 });
+  car = (await db.collection('vehicles').doc('valetCar').get()).data();
+  assert.equal(car.valet.told.far, true);
+  // Owner ready for the car: unlock ends valet mode and stops sharing location.
+  await db.collection('vehicles').doc('valetCar').update({ locked: true });
+  r = await call('POST', '/api/v1/vehicles/valetCar/unlock', OWN);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  car = (await db.collection('vehicles').doc('valetCar').get()).data();
+  assert.equal(car.valet, undefined); assert.equal(car.liveLoc, null);
+  console.log('V2 valet mode: 25 minutes to park, locks only once parked, owner sees the car and gets overtime/joyride alerts, unlock ends it ✓ PASSED');
+}

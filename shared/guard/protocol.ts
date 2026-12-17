@@ -63,13 +63,15 @@ export interface GuardStatus {
 
 export interface GuardResult {
   commandId: string;
-  result: 'locked' | 'unlocked' | 'failed';
+  /** 'valet': the module unlocked and started its valet timer (it locks itself when time is up and the car is parked). */
+  result: 'locked' | 'unlocked' | 'failed' | 'valet';
   signature: string;
 }
 
 export interface SignedCommand {
   commandId: string;
-  action: 'lock' | 'unlock';
+  /** 'valet25' = valet mode for 25 minutes. */
+  action: 'lock' | 'unlock' | `valet${number}`;
   expiresAtMs: number;
   signature: string;
 }
@@ -92,7 +94,7 @@ export function parseStatus(text: string): GuardStatus | null {
 export function parseResult(text: string): GuardResult | null {
   try {
     const o = JSON.parse(text);
-    if (o?.v !== 1 || typeof o.cid !== 'string' || !['locked', 'unlocked', 'failed'].includes(o.r) || typeof o.sig !== 'string') return null;
+    if (o?.v !== 1 || typeof o.cid !== 'string' || !['locked', 'unlocked', 'failed', 'valet'].includes(o.r) || typeof o.sig !== 'string') return null;
     return { commandId: o.cid, result: o.r, signature: o.sig };
   } catch {
     return null;

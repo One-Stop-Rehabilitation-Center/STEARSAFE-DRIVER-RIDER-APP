@@ -8,6 +8,7 @@ import { connectGuard, type GuardLink } from './guardModule';
 import type { GuardStatus } from '../../shared/guard/protocol';
 import { VehicleAlertsPanel } from './VehicleAlerts';
 import { FamilyDriversPanel, FamilyCarCard, type FamilyCar } from './FamilyDrivers';
+import { ValetPanel, type ValetInfo } from './Valet';
 
 type PartyType = 'insurer' | 'lender' | 'city';
 
@@ -384,6 +385,17 @@ const VehicleCard: React.FC<{ v: Vehicle; reload: () => void }> = ({ v, reload }
         <button onClick={() => setShowShare(!showShare)} className="text-xs text-cyan-300 underline">Share with an insurer, lender or agency</button>
         {showShare && <ShareForm vehicleId={v.id} onDone={() => { setShowShare(false); reload(); }} />}
       </div>
+
+      <ValetPanel
+        vehicleId={v.id}
+        tier={v.guard.tier}
+        paired={v.guard.paired}
+        locked={v.locked}
+        valet={(v as Vehicle & { valet?: ValetInfo }).valet ?? null}
+        liveLoc={v.liveLoc ?? null}
+        sendPending={async () => link.current?.sendPending()}
+        reload={reload}
+      />
 
       <FamilyDriversPanel vehicleId={v.id} drivers={(v as Vehicle & { familyDrivers?: { uid: string; firstName: string; untilMs: number | null }[] }).familyDrivers ?? []} reload={reload} />
 

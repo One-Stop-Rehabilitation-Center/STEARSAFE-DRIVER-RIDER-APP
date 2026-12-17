@@ -18,6 +18,9 @@ import { pruneSub } from './cleanup.ts';
 import { isAdminUid } from './partners.ts';
 import { RETENTION } from '../shared/privacy/retention.ts';
 import { sendAlert, type Recipient } from './notify.ts';
+import { VALET, valetStep, valetText, type Valet } from '../shared/vehicle/valet.ts';
+import { queueVehicleCommand } from './vehicles.ts';
+import { signCommand } from './vehicleRules.ts';
 import {
   ALERT_RULES,
   URGENT,
@@ -364,25 +367,60 @@ export function registerVehicleAlertRoutes(app: Express) {
     const lat = Number(b.lat), lng = Number(b.lng);
     const here = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0) ? { lat, lng } : null;
     const kinds = alertsFromFlags(v.guardFlags, flags);
-    const parked = v.lastEvent?.type === 'park' ? v.parkEvent ?? v.lastEvent : null;
+    // LTE modules report the engine turning on and off: record a new start or parked spot from their GPS, so a car
+    // parked somewhere new (by its owner or a valet) isn't mistaken for one moving with the engine off.
+    const wasOn = v.guardFlags?.ignitionOn === true;
+    const ignEvent = here && wasOn !== flags.ignitionOn && !v.guardFlags?.movingEngineOff
+      ? { type: flags.ignitionOn ? 'start' : 'park', atMs, lat: here.lat, lng: here.lng, accuracyM: null, speedMph: 0, source: 'guard-lte' }
+      : null;
+    const parked = ignEvent?.type === 'park' ? ignEvent : ignEvent ? null : v.lastEvent?.type === 'park' ? v.parkEvent ?? v.lastEvent : null;
     if (!kinds.includes('moved_engine_off') && movedWhileParked(parked, here, flags.ignitionOn) && !v.guardFlags?.movingEngineOff) kinds.push('moved_engine_off');
     const moving = kinds.includes('moved_engine_off') || (!!v.guardFlags?.movingEngineOff && !flags.ignitionOn);
 
     const update: Record<string, unknown> = {
+      ...(ignEvent ? { lastEvent: ignEvent, [ignEvent.type === 'park' ? 'parkEvent' : 'startEvent']: ignEvent } : {}),
       lastHeartbeatMs: atMs,
       guardFlags: { ...flags, movingEngineOff: moving },
       heartbeatSilent: false,
       ...(v.guard?.tier === 'lte' ? { heartbeatWatch: true } : {}),
     };
-    // Live location only while stolen or moving with the engine off; cleared once the car is back to normal.
-    if (here && (v.stolen || moving)) update.liveLoc = { ...here, atMs };
-    else if (!v.stolen && !moving) update.liveLoc = null;
+    // Live location only while stolen, moving with the engine off, or in valet mode; cleared once back to normal.
+    const valet = v.valet as Valet | undefined;
+    if (here && (v.stolen || moving || valet)) update.liveLoc = { ...here, atMs };
+    else if (!v.stolen && !moving && !valet) update.liveLoc = null;
+    // Valet mode: lock once time is up AND the car is parked with the engine off. Never while running or moving.
+    let valetTell: ('overtime' | 'far' | 'locked')[] = [];
+    let valetFar: number | null = null;
+    if (valet) {
+      const step = valetStep(valet, now(), { ignitionOn: flags.ignitionOn, moving, here });
+      valetTell = step.tell;
+      valetFar = step.farMiles;
+      update.valet = { ...valet, status: step.status, told: { ...(valet.told ?? {}), ...Object.fromEntries(step.tell.map((k) => [k, true])) } };
+      if (step.lock && !v.locked && !v.pendingCommandId) await queueVehicleCommand(ref, 'lock', 'valet-timer', 'valet');
+    }
     await ref.update(update);
+    if (valetTell.length) {
+      const owner = (await fb.db.collection('users').doc(v.ownerId).get()).data() ?? {};
+      const name = String(v.nickname || 'Your car');
+      for (const k of valetTell) {
+        const t = valetText(k, name, valetFar);
+        await sendAlert([{ msg: { ...t, sms: `STEARSafe: ${t.title}. ${t.body}`.slice(0, 300) }, to: [{ uid: v.ownerId, phone: v.ownerAlert?.phone ?? null, email: v.ownerAlert?.email ?? owner.email ?? null }] }], { urgent: k === 'far', vehicleId: ref.id, kind: `valet_${k}` }).catch(() => {});
+      }
+    }
+    // LTE modules pick up a waiting command (signed, so only this car's module accepts it) and check in
+    // every 30 seconds during valet mode, otherwise every 5 minutes.
+    const fresh = (await ref.get()).data() ?? {};
+    let command: { commandId: string; action: string; expiresAtMs: number; signature: string } | null = null;
+    if (fresh.pendingCommandId) {
+      const cmd = (await ref.collection('commands').doc(fresh.pendingCommandId).get()).data();
+      if (cmd && cmd.status === 'pending' && (cmd.expiresAtMs ?? 0) > now()) command = { commandId: fresh.pendingCommandId, action: cmd.action, expiresAtMs: cmd.expiresAtMs, signature: signCommand(v.guardSecret, fresh.pendingCommandId, cmd.action, cmd.expiresAtMs) };
+    }
+    const checkInSec = fresh.valet ? VALET.checkInSecActive : VALET.checkInSecIdle;
 
     if (v.heartbeatSilent) kinds.push('module_back');
     const sent: { kind: AlertKind; sent: boolean; reason?: string; people?: number }[] = [];
     for (const k of kinds) sent.push({ kind: k, ...(await raiseAlert(ref, k)) });
-    send(res, 200, { ok: true, alerts: sent });
+    send(res, 200, { ok: true, alerts: sent, command, checkInSec });
   });
 
   // ── Driver's phone: car is being driven, but no Guard module answers ──────
