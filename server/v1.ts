@@ -46,6 +46,7 @@ import { billJobToGroup, recordGroupCard, addGroupSpend } from './groups.ts';
 import { cleanPet, PET_FEE, poolProblem, driverTakesPet, cleanFlightNumber } from '../shared/trip/rideOptions.ts';
 import { tryPool, handleSplitPayment } from './rideOptions.ts';
 import { communityDiscountCents, discountLeftCents } from '../shared/trip/communityDiscount.ts';
+import { FAVORITES, favoriteMayAccept, addFavorite, cleanCourtesy, type Favorite } from '../shared/trip/favorites.ts';
 import { monthKey } from '../shared/rewards/tiers.ts';
 
 type RawBodyRequest = Request & { rawBody?: Buffer };
@@ -492,10 +493,15 @@ export function registerV1Routes(app: Express) {
       const safeWayHome = req.body?.safeWayHome === true && (holdStatus === 'active' || holdStatus === 'countdown');
       // Rider rewards: Silver and up get priority matching (drivers see the request first).
       const priorityRider = tierFor(await riderRides(user.uid)).priority;
+      // Favorite driver first: the rider picks one of their saved drivers (by position in their own list).
+      const favs: Favorite[] = Array.isArray(profile.favoriteDrivers) ? profile.favoriteDrivers : [];
+      const favIdx = Number(req.body?.favorite);
+      const preferredDriverId = Number.isInteger(favIdx) && favs[favIdx] && !(profile.blockedUids ?? []).includes(favs[favIdx].driverId) ? favs[favIdx].driverId : null;
       await ref.set({
         type: q.type,
         safeWayHome,
         priorityRider,
+        preferredDriverId,
         // Business or personal (the rider confirmed the app's suggestion); company-group rides are business.
         purpose: req.body?.billTo === 'group' && req.body?.purpose === undefined ? 'business' : cleanPurpose(req.body?.purpose),
         purposeNote: clean(req.body?.purposeNote, 80) || null,
@@ -702,6 +708,7 @@ export function registerV1Routes(app: Express) {
         // Never match again: either person blocked the other after an earlier trip.
         const rider = (await db.collection('users').doc(job.riderId).get()).data();
         if (blockedPair({ uid: user.uid, blockedUids: driver.blockedUids }, { uid: job.riderId, blockedUids: rider?.blockedUids })) throw new Error('This job isn’t available to you.');
+        if (!favoriteMayAccept({ preferredDriverId: job.preferredDriverId, requestedAtMs: job.requestedAtMs }, user.uid, Date.now())) throw new Error('The rider asked for their favorite driver first. If they don’t take it, it opens to you within 2 minutes.');
         if (!driverTakesPet(driver.acceptsPets, cleanPet(job.details?.pet))) throw new Error('This ride has a pet. Turn on “I accept pets” in Settings to take pet rides.');
         if (!driverHasSeats(cleanDriverSeats(driver.carSeats), cleanChildren(job.details?.children))) throw new Error('This ride needs car seats you haven’t listed. Add them under Settings → Car seats I carry.');
         // Michigan law (MCL 257.2133): the rider must see the driver's picture before getting in.
@@ -721,6 +728,7 @@ export function registerV1Routes(app: Express) {
           driverPhoto: typeof driver.photo === 'string' ? driver.photo : null,
           driverRating: driver.ratingCount ? Math.round((driver.ratingSum / driver.ratingCount) * 10) / 10 : null,
           driverPlate: v.plate || '',
+          driverCourtesy: cleanCourtesy(driver.courtesyItems),
           acceptedAt: FieldValue.serverTimestamp(),
           acceptedAtMs: Date.now(),
           driverTier: gate.tier,
@@ -1003,6 +1011,52 @@ export function registerV1Routes(app: Express) {
     const secret = (await firebase()!.db.collection('jobSecrets').doc(String(req.params.id)).get()).data();
     if (!secret || secret.riderId !== user.uid) return send(res, 404, { error: 'No PIN for this trip.' });
     send(res, 200, { pin: secret.pin });
+  });
+
+  // Favorite drivers: saved on the rider's own account from a finished trip. Drivers never see who saved them.
+  app.post('/api/v1/jobs/:id/favorite', async (req: Request, res: Response) => {
+    const user = await requireUser(req, res);
+    if (!user) return;
+    const { db } = firebase()!;
+    const job = (await db.collection('jobs').doc(String(req.params.id)).get()).data();
+    if (!job || job.riderId !== user.uid || !job.driverId) return send(res, 404, { error: 'Trip not found.' });
+    if (job.status !== 'completed') return send(res, 409, { error: 'You can save a driver after the trip ends.' });
+    const me = db.collection('users').doc(user.uid);
+    const u = (await me.get()).data() ?? {};
+    if ((u.blockedUids ?? []).includes(job.driverId)) return send(res, 409, { error: 'You chose never to match with this driver.' });
+    const list: Favorite[] = Array.isArray(u.favoriteDrivers) ? u.favoriteDrivers : [];
+    const next = req.body?.on === false
+      ? list.filter((f) => f.driverId !== job.driverId)
+      : addFavorite(list, { driverId: job.driverId, firstName: String(job.driverName || 'Driver').split(' ')[0], vehicle: String(job.driverVehicle || ''), addedAtMs: Date.now() });
+    await me.set({ favoriteDrivers: next }, { merge: true });
+    send(res, 200, { favorites: next.map((f) => ({ firstName: f.firstName, vehicle: f.vehicle })), max: FAVORITES.max });
+  });
+
+  app.get('/api/v1/favorites', async (req: Request, res: Response) => {
+    const user = await requireUser(req, res);
+    if (!user) return;
+    const list: Favorite[] = (await firebase()!.db.collection('users').doc(user.uid).get()).data()?.favoriteDrivers ?? [];
+    // The driver's account id stays on the server: the app refers to a favorite by its place in the list.
+    send(res, 200, { favorites: list.map((f) => ({ firstName: f.firstName, vehicle: f.vehicle })) });
+  });
+
+  app.post('/api/v1/favorites/remove', async (req: Request, res: Response) => {
+    const user = await requireUser(req, res);
+    if (!user) return;
+    const me = firebase()!.db.collection('users').doc(user.uid);
+    const list: Favorite[] = (await me.get()).data()?.favoriteDrivers ?? [];
+    const i = Number(req.body?.index);
+    await me.set({ favoriteDrivers: list.filter((_, k) => k !== i) }, { merge: true });
+    send(res, 200, { ok: true });
+  });
+
+  // Driver: free courtesy items they carry (shown to riders on the trip; never sold through STEARSafe).
+  app.post('/api/v1/driver/courtesy', async (req: Request, res: Response) => {
+    const user = await requireUser(req, res);
+    if (!user) return;
+    const items = cleanCourtesy(req.body?.items);
+    await firebase()!.db.collection('users').doc(user.uid).set({ courtesyItems: items }, { merge: true });
+    send(res, 200, { items });
   });
 
   // Never match again: either person on a finished trip can block the other. Private: the other person isn't told.

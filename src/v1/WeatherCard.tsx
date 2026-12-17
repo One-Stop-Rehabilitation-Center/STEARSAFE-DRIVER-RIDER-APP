@@ -22,6 +22,9 @@ async function load(lat: number, lng: number) {
   return v;
 }
 
+/** Roughly Michigan's lower peninsula and Detroit area, for the Detroit radar and Mi Drive links. */
+const inMichigan = (p: { lat: number; lng: number } | null) => !!p && p.lat > 41.6 && p.lat < 47.5 && p.lng > -90.5 && p.lng < -82.1;
+
 function isEv(): boolean {
   try { return (JSON.parse(localStorage.getItem('stearsafe.vehicleCare.v1') ?? '{}') as { fuel?: string }).fuel === 'ev'; } catch { return false; }
 }
@@ -66,6 +69,12 @@ export const WeatherCard: React.FC<{
         <p key={a.headline} className="flex gap-2 text-red-200"><AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" /> {a.headline}</p>
       ))}
       {advice.tips.map((t) => <p key={t} className="text-xs text-neutral-200">• {t}</p>)}
+      {!compact && inMichigan(place) && (
+        <p className="text-xs flex gap-3">
+          <a href="https://radar.weather.gov/station/KDTX/standard" target="_blank" rel="noopener noreferrer" className="underline text-cyan-300">Detroit radar (NWS)</a>
+          <a href="https://mdotjboss.state.mi.us/MiDrive/map" target="_blank" rel="noopener noreferrer" className="underline text-cyan-300">Live traffic (MDOT Mi Drive)</a>
+        </p>
+      )}
       {!compact && <p className="text-[10px] text-neutral-500">Weather: Open-Meteo. Warnings: National Weather Service.</p>}
     </section>
   );

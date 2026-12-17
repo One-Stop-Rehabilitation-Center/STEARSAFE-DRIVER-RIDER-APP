@@ -85,3 +85,4 @@ export const UserCircle2 = mk('UserCircle2');
 export const WifiOff = mk('WifiOff');
 export const PawPrint = mk('PawPrint');
 export const CloudRain = mk('CloudRain');
+export const Heart = mk('Heart');

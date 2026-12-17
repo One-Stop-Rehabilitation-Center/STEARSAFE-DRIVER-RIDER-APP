@@ -27,6 +27,8 @@ import { JOB_TYPE_INFO, isLaterScheduled, money, type Job, type Profile } from '
 import { useOpenJobs } from './data';
 import { PoolStops, nextPoolJob, PetSetting, FlightCard } from './RideOptions';
 import { WeatherCard } from './WeatherCard';
+import { CourtesySetting } from './Favorites';
+import { favoriteMayAccept } from '../../shared/trip/favorites';
 import { cleanPet, driverTakesPet } from '../../shared/trip/rideOptions';
 import { DriverMeetup, useShareDriverLocation } from './Meetup';
 import { TripMessages, DeliveryProof, DriverPhotoSetup, ReportProblem } from './TripExtras';
@@ -105,7 +107,8 @@ export const DriverHome: React.FC<Props> = ({ profile, myJobs, speak, onEditProf
   const [pin, setPin] = useState('');
   const [parking, setParking] = useState('');
   // Show priority jobs only once they have opened to this driver's tier (the server enforces it too).
-  const visibleOpen = open.filter((j) => j.riderId !== uid).filter((j) => !j.priority || canSeeJob(tier, true, j.requestedAtMs ?? j.createdAtMs, now)).filter((j) => driverTakesPet(profile.acceptsPets, cleanPet((j.details as Record<string, unknown>)?.pet)));
+  const visibleOpen = open.filter((j) => j.riderId !== uid).filter((j) => !j.priority || canSeeJob(tier, true, j.requestedAtMs ?? j.createdAtMs, now)).filter((j) => driverTakesPet(profile.acceptsPets, cleanPet((j.details as Record<string, unknown>)?.pet)))
+    .filter((j) => favoriteMayAccept(j, uid ?? '', now));
 
   // Resume GPS mileage if the app was closed mid-job (patent claim 3).
   useEffect(() => {
@@ -364,6 +367,7 @@ export const DriverHome: React.FC<Props> = ({ profile, myJobs, speak, onEditProf
 
       {approved && <DriverSeatsPanel initial={profile.carSeats} />}
       {approved && <PetSetting accepts={profile.acceptsPets === true} />}
+      {approved && <CourtesySetting initial={profile.courtesyItems ?? []} />}
       {myJobs.filter((j) => ((j as Job & { lostItemUntilMs?: number }).lostItemUntilMs ?? 0) > Date.now()).map((j) => (
         <section key={`lost-${j.id}`} aria-label="Lost item" className="rounded-2xl bg-amber-950 border border-amber-500 p-3 space-y-2">
           <p className="font-bold text-sm">Lost item reported on your trip to {j.dropoff?.label ?? 'drop-off'}</p>

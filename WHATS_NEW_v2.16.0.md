@@ -101,3 +101,8 @@ Your Ring console said "Unable to deliver authorisation code". The old code coul
 - **No tax-credit or donation wording.** The old "give-back to One Stop Rehabilitation" and "donation credits" are not in this app.
 - Receipts now list the discount, pet fee, trip insurance and any partial refunds correctly (before, insurance could show up as a "minimum fare adjustment").
 - **No card details kept anywhere:** company groups no longer store the card's last 4 digits; STEARSafe keeps only Stripe's reference. A test now fails if any server code saves card digits or a money balance.
+
+## Favorite driver, courtesy items, radar and traffic (Dec 17)
+- **Favorite drivers:** after a finished ride, "Save [name] as a favorite driver" (up to 10, removable in Settings). When booking, "Ask [name] first": only that driver sees the request for 2 minutes, then every driver does, so the ride is never held up. Kept on the rider's account; drivers never see who saved them, and the app never receives a driver's account id. A blocked driver can't be a favorite.
+- **Free courtesy items (driver Settings):** water, mints or gum, sealed snacks, phone chargers, face masks, tissues, umbrella. Riders see "Free in your driver's car, just ask: …" during the trip. Free only, sealed store-bought food only, offered when asked.
+- **Weather card (in Michigan):** links to the National Weather Service Detroit radar and MDOT Mi Drive live traffic.

@@ -6,6 +6,7 @@ import { SuggestIdea } from './SuggestIdea';
 import { RingLinkCard, pendingRingLink } from './RingLinkCard';
 import { SplitPayScreen } from './RideOptions';
 import { CommunityDiscountSettings } from './CommunityDiscount';
+import { FavoritesSettings } from './Favorites';
 import { CarInviteCard, pendingCarInvite, clearCarInvite } from './FamilyDrivers';
 import { BadgesScreen, badgeLinkInUrl } from './badges/BadgesScreen';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
@@ -588,6 +589,7 @@ export const V1App: React.FC = () => {
               </div>
             </div>
             <CommunityDiscountSettings on={profile?.communityDiscount?.on === true} />
+            <FavoritesSettings />
             <a href="/privacy.html" className="block w-full min-h-[48px] leading-[48px] rounded-xl bg-neutral-900 px-4 text-sm font-semibold">Privacy Policy</a>
             <a href="/terms.html" className="block w-full min-h-[48px] leading-[48px] rounded-xl bg-neutral-900 px-4 text-sm font-semibold">Terms of Service</a>
             <a href="tel:3135103610" className="block w-full min-h-[48px] leading-[48px] rounded-xl bg-neutral-900 px-4 text-sm font-semibold">Call support (313) 510-3610</a>

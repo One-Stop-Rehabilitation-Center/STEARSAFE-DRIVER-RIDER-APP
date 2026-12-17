@@ -4,6 +4,7 @@ import { RewardsCard } from './RewardsCard';
 import { RideOptionsPicker, FlightCard, SplitFare } from './RideOptions';
 import { SpeakForMe } from './SpeakForMe';
 import { WeatherCard } from './WeatherCard';
+import { useFavorites, FavoritePicker, SaveFavorite, CourtesyLine } from './Favorites';
 import { PET_FEE, cleanPet } from '../../shared/trip/rideOptions';
 import { communityDiscountCents } from '../../shared/trip/communityDiscount';
 import { RecurringRides, RepeatTripForm } from './RecurringRides';
@@ -163,6 +164,8 @@ export const RiderHome: React.FC<Props> = ({ jobs, teen = false, discountOn = fa
   // Family or company group: the rider can bill the ride to the group card.
   const [group, setGroup] = useState<{ name: string; hasCard: boolean; kind?: 'family' | 'company' } | null>(null);
   const [billToGroup, setBillToGroup] = useState(false);
+  const [favorites, reloadFavorites] = useFavorites();
+  const [favorite, setFavorite] = useState(-1);
   const purpose: TripPurpose = purposePicked ?? suggestPurpose(dropoffText, { companyGroup: billToGroup && group?.kind === 'company' });
   const [groupNote, setGroupNote] = useState<string | null>(null);
   useEffect(() => {
@@ -234,6 +237,7 @@ export const RiderHome: React.FC<Props> = ({ jobs, teen = false, discountOn = fa
         details,
         scheduledForMs: scheduledForMs ?? undefined,
         ...(billToGroup ? { billTo: 'group' } : {}),
+        ...(favorite >= 0 ? { favorite } : {}),
         ...(safeWayHome ? { safeWayHome: true } : {}),
         purpose,
         ...(purpose === 'business' && purposeNote.trim() ? { purposeNote: purposeNote.trim() } : {}),
@@ -269,6 +273,7 @@ export const RiderHome: React.FC<Props> = ({ jobs, teen = false, discountOn = fa
         <JobCard job={active} viewer="rider">
           {active.scheduledForMs && active.status !== 'awaiting_payment' && <CalendarButtons job={active} />}
           <FlightCard job={active} />
+          <CourtesyLine job={active} />
           {['accepted', 'arrived', 'in_progress'].includes(active.status) && Number.isFinite(active.dropoff?.lat) && <WeatherCard compact at={{ lat: active.dropoff.lat, lng: active.dropoff.lng, label: 'Where you’re going' }} />}
           {active.poolId && <p className="text-sm text-violet-200">Shared ride: you’re matched with one more rider going your way. {active.poolDiscountCents ? `${money(active.poolDiscountCents)} is coming back to your card.` : ''}</p>}
           {active.status === 'awaiting_payment' && active.checkoutUrl && (
@@ -425,6 +430,7 @@ export const RiderHome: React.FC<Props> = ({ jobs, teen = false, discountOn = fa
               <label key={o.key} className="col-span-2 flex items-center gap-2"><input type="checkbox" className="w-4 h-4 accent-cyan-500" checked={details[o.key] === true} onChange={(e) => setD(o.key, e.target.checked)} /> {o.label}</label>
             ))}
             <ChildrenPicker value={details.children} onChange={(v) => setD('children', v)} />
+            {type === 'ride' && <FavoritePicker favorites={favorites} value={favorite} onChange={setFavorite} />}
             <RideOptionsPicker details={details} setD={setD} pickupText={pickupText} teen={teen} />
             <RidePrefs value={(details.prefs ?? {}) as Prefs} onChange={(p) => setD('prefs', { ...p, language: currentLanguage() })} />
           </>
@@ -582,6 +588,7 @@ export const RiderHome: React.FC<Props> = ({ jobs, teen = false, discountOn = fa
               <TripMessages job={j} viewer="rider" />
               <TripReceipt job={j} />
               {j.status === 'completed' && <SplitFare job={j} />}
+              {j.type === 'ride' && <SaveFavorite job={j} onSaved={reloadFavorites} />}
               {i < 5 && j.driverId && ['completed', 'cancelled'].includes(j.status) && <NeverMatch jobId={j.id} other="driver" />}
             </JobCard>
           ))}

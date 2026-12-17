@@ -73,6 +73,8 @@ export interface Job {
   refundedCents?: number;
   petFeeCents?: number;
   discountCents?: number;
+  preferredDriverId?: string | null;
+  driverCourtesy?: string[];
   /** Proof of delivery for courier and freight jobs. */
   delivery?: { receivedBy: string; atMs: number };
 }
@@ -98,6 +100,7 @@ export interface Profile {
   ageGroup?: 'adult' | 'teen';
   acceptsPets?: boolean;
   communityDiscount?: { on?: boolean };
+  courtesyItems?: string[];
   ratingSum?: number;
   ratingCount?: number;
 }

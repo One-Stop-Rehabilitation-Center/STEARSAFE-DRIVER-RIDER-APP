@@ -1620,3 +1620,30 @@ console.log('ALL GROUP CHECKS PASSED');
   assert.equal(r.body.fareCents, 3217 - 50, 'only 50 cents left this month');
   console.log('CD2 community discount: up to $20 a ride and $100 a month ✓ PASSED');
 }
+
+// ---- Favorite driver + courtesy items ----
+{
+  await db.collection('users').doc('favRider').set({ name: 'Fay Rider', roles: { rider: true }, ageGroup: 'adult' });
+  await db.collection('jobs').doc('favPast').set({ type: 'ride', status: 'completed', riderId: 'favRider', driverId: 'poolDriver', driverName: 'Pat', driverVehicle: 'Gray Ford Edge', pickup: { label: 'A' }, dropoff: { label: 'B' } });
+  let r = await call('POST', '/api/v1/jobs/favPast/favorite', 'stranger', { on: true });
+  assert.equal(r.status, 404);
+  r = await call('POST', '/api/v1/jobs/favPast/favorite', 'favRider', { on: true });
+  assert.equal(r.status, 200); assert.deepEqual(r.body.favorites, [{ firstName: 'Pat', vehicle: 'Gray Ford Edge' }]);
+  assert.equal(JSON.stringify(r.body).includes('poolDriver'), false, 'driver account id never sent to the rider');
+  // Courtesy items on the driver, copied to the trip.
+  r = await call('POST', '/api/v1/driver/courtesy', 'poolDriver', { items: ['water', 'beer', 'chargers'] });
+  assert.deepEqual(r.body.items, ['water', 'chargers']);
+  // Book asking for the favorite first.
+  await db.collection('quotes').doc('favQ').set({ uid: 'favRider', expiresAtMs: Date.now() + 60_000, type: 'ride', pickup: { label: 'A', lat: 42.33, lng: -83.05 }, dropoff: { label: 'B', lat: 42.4, lng: -83.1 }, miles: 12.5, minutes: 24, fareCents: 3000, insuranceCents: 217, driverInsuranceCents: 170, night: false, label: 'Ride' });
+  r = await call('POST', '/api/v1/jobs', 'favRider', { quoteId: 'favQ', type: 'ride', details: {}, favorite: 0 });
+  const FJ = r.body.jobId;
+  assert.equal((await db.collection('jobs').doc(FJ).get()).data().preferredDriverId, 'poolDriver');
+  await db.collection('jobs').doc(FJ).update({ status: 'requested', paymentStatus: 'paid', paymentIntentId: 'pi_fav', requestedAtMs: Date.now() });
+  await db.collection('users').doc('favOther').set({ name: 'Otto Driver', roles: { driver: true }, driverStatus: 'approved', identityVerified: true, approvedDriverTypes: ['ride'], vehicle: { make: 'Ford', model: 'Edge', color: 'Gray', plate: 'P2' }, safety: { baseline: stored.safety.baseline, lastPassAtMs: Date.now(), tier: 'A', hold: { status: 'none' } } });
+  r = await call('POST', `/api/v1/jobs/${FJ}/accept`, 'favOther');
+  assert.equal(r.status, 409); assert.match(r.body.error, /favorite driver first/);
+  await db.collection('jobs').doc(FJ).update({ requestedAtMs: Date.now() - 3 * 60_000 });
+  r = await call('POST', `/api/v1/jobs/${FJ}/accept`, 'favOther');
+  assert.equal(r.status, 200, 'after 2 minutes any driver can take it: the ride is never held up');
+  console.log('FV1 favorite driver: rider saves a driver, favorite gets the first 2 minutes, then anyone; driver id never sent to the rider ✓ PASSED');
+}
