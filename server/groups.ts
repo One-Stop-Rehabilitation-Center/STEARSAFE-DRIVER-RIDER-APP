@@ -2,7 +2,7 @@
 //
 // Firestore:
 //   groups/{id}        { kind, name, ownerUid, employeeCount, monthlyLimitCents, spentMonth, spentCents,
-//                        stripeCustomerId, paymentMethodId, cardLast4, members: [{ uid, role, name, monthlyLimitCents, spentMonth, spentCents }] }
+//                        stripeCustomerId, paymentMethodId, members: [{ uid, role, name, monthlyLimitCents, spentMonth, spentCents }] }
 //   groupInvites/{tok} { groupId, role, invitedBy, note, expiresAtMs, usedBy }
 //   users/{uid}.groupId
 // Jobs billed to a group carry billing: { groupId, approval?: { requestedAtMs, decidedBy?, decision? } }.
@@ -32,7 +32,6 @@ type GroupDoc = Omit<Group, 'id' | 'members' | 'spentThisMonthCents'> & {
   spentCents?: number;
   stripeCustomerId?: string;
   paymentMethodId?: string;
-  cardLast4?: string;
 };
 
 /** The group as the shared rules see it, with this month's spending filled in. */
@@ -151,7 +150,6 @@ function publicGroup(id: string, g: GroupDoc, uid: string) {
     myRole: me?.role ?? null,
     cap: Number.isFinite(memberCap(g)) ? memberCap(g) : null,
     hasCard: !!g.paymentMethodId,
-    cardLast4: admin ? g.cardLast4 ?? null : null,
     monthlyLimitCents: r.monthlyLimitCents ?? null,
     spentThisMonthCents: admin ? r.spentThisMonthCents : undefined,
     // Members see only their own limit and spending; admins see everyone's.
@@ -398,5 +396,6 @@ export async function recordGroupCard(groupId: string, setupIntentId: string) {
   const pm = si.payment_method;
   const pmId = typeof pm === 'string' ? pm : pm?.id;
   if (!pmId) return;
-  await fb.db.collection('groups').doc(groupId).update({ paymentMethodId: String(pmId), cardLast4: typeof pm === 'object' ? String(pm?.card?.last4 ?? '') : '', updatedAt: FieldValue.serverTimestamp() });
+  // Only Stripe's reference to the card: no digits, brand or expiry are kept (Stripe holds the card).
+  await fb.db.collection('groups').doc(groupId).update({ paymentMethodId: String(pmId), cardLast4: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() });
 }

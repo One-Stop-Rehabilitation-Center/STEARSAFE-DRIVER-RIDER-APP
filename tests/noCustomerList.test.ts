@@ -51,3 +51,14 @@ test('"download my data" only ever returns the signed-in person\'s own records',
   assert.match(body, /delete j\.riderPhone/);
   assert.match(body, /delete j\.driverPhoto/);
 });
+
+test('STEARSafe keeps no card details or money balances (Stripe holds cards)', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const files = ['server.ts', ...readdirSync('server').map((f) => `server/${f}`)].filter((f) => f.endsWith('.ts'));
+  for (const f of files) {
+    const src = readFileSync(f, 'utf8');
+    assert.ok(!/cardLast4\s*:(?!\s*FieldValue\.delete)/.test(src), `${f} saves card digits`);
+    assert.ok(!/\b(walletBalance|balanceCents|storedValue)\b/.test(src), `${f} keeps a money balance`);
+    assert.ok(!/card\.(number|cvc|exp_month|exp_year)/.test(src), `${f} reads card details`);
+  }
+});

@@ -593,9 +593,9 @@ assert.equal(r.status, 403); assert.match(r.body.error, /5 people/);
 r = await call('POST', '/api/v1/groups/invites', 'gm1', { role: 'member' });
 assert.equal(r.status, 403);
 r = await call('GET', '/api/v1/groups/mine', G_OWNER);
-assert.equal(r.body.group.members.length, 6); assert.equal(r.body.group.cardLast4, '4242');
+assert.equal(r.body.group.members.length, 6); assert.equal(r.body.group.hasCard, true); assert.equal(r.body.group.cardLast4, undefined, 'no card digits kept');
 r = await call('GET', '/api/v1/groups/mine', 'gm1');
-assert.equal(r.body.group.members.length, 1); assert.equal(r.body.group.cardLast4, null);
+assert.equal(r.body.group.members.length, 1); assert.equal(r.body.group.cardLast4, undefined);
 console.log('G1 family group: owner + 5, invite links work once, 6th refused, card saved; members see only themselves ✓');
 
 r = await gBook('gm1', 2500);

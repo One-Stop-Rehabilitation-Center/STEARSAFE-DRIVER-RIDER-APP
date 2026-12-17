@@ -7,7 +7,7 @@ import { money } from './types';
 type Member = { uid: string; role: 'owner' | 'admin' | 'member'; name: string; monthlyLimitCents: number | null; perRideLimitCents?: number | null; teen?: boolean; spentThisMonthCents?: number };
 type GroupView = {
   id: string; kind: 'family' | 'company'; name: string; myRole: Member['role'] | null; cap: number | null;
-  hasCard: boolean; cardLast4: string | null; monthlyLimitCents: number | null; spentThisMonthCents?: number; members: Member[];
+  hasCard: boolean; monthlyLimitCents: number | null; spentThisMonthCents?: number; members: Member[];
   rules: { familyMaxMembers: number; maxAdmins: number; approvalOverCents: number; approvalTimeoutMin: number };
 };
 type Pending = { jobId: string; riderName: string; fareCents: number; pickup?: string; dropoff?: string; requestedAtMs: number };
@@ -82,7 +82,7 @@ export const GroupsScreen: React.FC<{ onBack: () => void; myUid: string; joinTok
             <div className="text-xs text-neutral-400">
               {g.kind === 'family' ? 'Family' : 'Company'} · {g.members.length}{admin ? '' : ' (you)'} {admin && (g.cap === null ? '· no limit on riders' : `of ${g.cap + 1} people`)} · you are {g.myRole}
             </div>
-            <div className="text-sm">{g.hasCard ? `Group card${g.cardLast4 ? ` ending ${g.cardLast4}` : ''} pays for rides.` : 'No group card yet.'}</div>
+            <div className="text-sm">{g.hasCard ? 'The group’s card (kept by Stripe, not STEARSafe) pays for rides.' : 'No group card yet.'}</div>
             {owner && (
               <button onClick={() => run('card', async () => { const r = await call<{ url: string }>('/api/v1/groups/card', {}); window.location.assign(r.url); })} className={`${btn} mt-2 bg-cyan-500 text-neutral-950`}>{g.hasCard ? 'Change the group card' : 'Add the group card'}</button>
             )}

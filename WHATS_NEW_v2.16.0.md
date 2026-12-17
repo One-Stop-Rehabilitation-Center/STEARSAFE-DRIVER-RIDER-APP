@@ -100,3 +100,4 @@ Your Ring console said "Unable to deliver authorisation code". The old code coul
 - 5% off the ride fare only (not insurance or extras), up to **$20 off a ride and $100 off a month** per person; not on company-paid rides. **STEARSafe pays for it; the driver is paid on the full fare.** Change the numbers in `shared/trip/communityDiscount.ts`.
 - **No tax-credit or donation wording.** The old "give-back to One Stop Rehabilitation" and "donation credits" are not in this app.
 - Receipts now list the discount, pet fee, trip insurance and any partial refunds correctly (before, insurance could show up as a "minimum fare adjustment").
+- **No card details kept anywhere:** company groups no longer store the card's last 4 digits; STEARSafe keeps only Stripe's reference. A test now fails if any server code saves card digits or a money balance.
