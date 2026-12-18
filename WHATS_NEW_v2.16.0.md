@@ -119,3 +119,7 @@ Your Ring console said "Unable to deliver authorisation code". The old code coul
 - Riders choose what each booking is for (personal, business, medical, school, college, childcare) on rides, freight, courier and escort jobs; the question says "trip" or "delivery" to match.
 - Food Hub delivery orders now ask "What is this delivery for?" (personal, business, medical) and carry the answer to the delivery job.
 - The yearly business and medical downloads now have a Service column and show the amount actually paid (refunds taken off).
+
+## Privacy sweep (Jeanell, Dec 18: remove anything that could cause harm, liability or fraud)
+- Removed the STEARSafe tax ID from the old merchant contract screen and One Stop's tax ID from the family-of-apps card ("EIN on file").
+- New guard test (tests/noPrivateData.test.ts) fails if a tax ID, SSN, PTIN, federal registration number, the founder's NPN or home address, or a legal document file ever appears in the app. Same guard added to T.E.A.R.S. and the Odyssey.

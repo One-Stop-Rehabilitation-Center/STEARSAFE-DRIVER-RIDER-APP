@@ -109,7 +109,7 @@ STEARSAFE DELIVERY
 ================================================================================
 
 PARTIES:
-1. PROVIDER: STEARSAFE (EIN 42-5310626), operating the STEARSafe app (patent pending)
+1. PROVIDER: STEARSAFE (EIN on file), operating the STEARSafe app (patent pending)
    Business address: [business mailing address]
    Contact: Jeanell Land, Founder · (313) 510-3610
 
