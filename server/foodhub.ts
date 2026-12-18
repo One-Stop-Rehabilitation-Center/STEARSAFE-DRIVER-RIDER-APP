@@ -5,6 +5,7 @@
 //   foodVendors/{id}   vendor, compliance numbers + expiry dates (never document images), menu, stock, location
 //   foodOrders/{id}    prepaid orders. The customer's name and delivery address are wiped 24 hours after the order
 //                      is finished; the money record (no personal data) is kept 7 years for taxes.
+import { cleanPurpose } from '../shared/trip/purpose.ts';
 import type { Express, Request, Response } from 'express';
 import crypto from 'crypto';
 import { firebase, send, requireUser, clean, num, stripe } from './v1.ts';
@@ -260,6 +261,7 @@ export function registerFoodHubRoutes(app: Express) {
         paymentStatus: 'paid', paymentIntentId: order.paymentIntentId ?? null, driverId: null, priority: false,
         details: { foodOrderItems: order.items.map((i: { qty: number; name: string }) => `${i.qty} × ${i.name}`).join(', ') },
         foodOrderId: ref.id, foodVendorId: o.ref.id,
+        purpose: cleanPurpose(order.purpose), purposeNote: order.purposeNote ?? null,
       });
       update.jobId = job.id;
     }
@@ -332,7 +334,10 @@ export function registerFoodHubRoutes(app: Express) {
     const token = crypto.randomBytes(18).toString('base64url');
     const ref = fb.db.collection('foodOrders').doc();
     const uid = await (async () => { try { const h = String(req.headers.authorization || ''); if (!h.startsWith('Bearer ')) return null; const { getAuth } = await import('firebase-admin/auth'); return (await getAuth(fb.app).verifyIdToken(h.slice(7))).uid; } catch { return null; } })();
-    await ref.set({ vendorId: f.ref.id, vendorName: f.v.name, status: 'awaiting_payment', fulfillment, ...p, deliveryMiles, pickupName, dropoff, pickupPoint: pub.where, customerUid: uid, tokenHash: sha(token), createdAtMs: now(), unpaidPurgeAfterMs: now() + 86_400_000 });
+    // Business or personal (for the customer's tax records), like every STEARSafe booking.
+    const purpose = cleanPurpose(req.body?.purpose);
+    const purposeNote = purpose === 'business' ? clean(req.body?.purposeNote, 80) || null : null;
+    await ref.set({ vendorId: f.ref.id, vendorName: f.v.name, status: 'awaiting_payment', fulfillment, ...p, deliveryMiles, pickupName, dropoff, pickupPoint: pub.where, customerUid: uid, purpose, purposeNote, tokenHash: sha(token), createdAtMs: now(), unpaidPurgeAfterMs: now() + 86_400_000 });
     const form: Record<string, string> = {
       mode: 'payment',
       client_reference_id: ref.id,

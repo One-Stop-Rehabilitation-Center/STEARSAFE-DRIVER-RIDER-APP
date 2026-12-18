@@ -379,7 +379,8 @@ export const RiderHome: React.FC<Props> = ({ jobs, teen = false, discountOn = fa
       {dropoffText && (
         <div className="space-y-2">
           <label className="block text-sm">
-            <span className="font-semibold">Is this trip business or personal?</span>
+            <span className="font-semibold">What is this {type === 'ride' || type === 'escort' ? 'trip' : 'delivery'} for?</span>
+            <span className="block text-xs text-neutral-400">Business and medical {type === 'ride' || type === 'escort' ? 'trips' : 'deliveries'} go on your yearly download for taxes.</span>
             {!purposePicked && <span className="block text-xs text-neutral-400">Suggested from where you're going. Change it if it's not right.</span>}
             <select className={input} value={purpose} onChange={(e) => setPurposePicked(e.target.value as TripPurpose)} aria-label="Trip purpose">
               {PURPOSES.map((p) => <option key={p} value={p}>{PURPOSE_LABEL[p]}</option>)}

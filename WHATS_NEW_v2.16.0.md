@@ -114,3 +114,8 @@ Your Ring console said "Unable to deliver authorisation code". The old code coul
 - **Companies pay all of it** on rides billed to a company group; the driver pays none. The driver's drive to the pickup is always the driver's.
 - Receipts now also show the pet fee, community discount and refunds correctly on the phone (those fields weren't reaching the app before).
 - Tests: tests/fees.test.ts; end-to-end check IS1; fare checks updated for the fee and the split.
+
+## Trip purpose for taxes covers every service (Jeanell: keep it, include deliveries)
+- Riders choose what each booking is for (personal, business, medical, school, college, childcare) on rides, freight, courier and escort jobs; the question says "trip" or "delivery" to match.
+- Food Hub delivery orders now ask "What is this delivery for?" (personal, business, medical) and carry the answer to the delivery job.
+- The yearly business and medical downloads now have a Service column and show the amount actually paid (refunds taken off).

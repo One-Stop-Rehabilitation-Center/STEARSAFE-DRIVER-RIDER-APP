@@ -1013,7 +1013,7 @@ export function registerV1Routes(app: Express) {
     const snap = await firebase()!.db.collection('jobs').where('riderId', '==', user.uid).where('status', '==', 'completed').get();
     const year = Number(req.query.year) || new Date().getFullYear();
     const trips = snap.docs.map((d) => d.data()).filter((j) => new Date(j.completedAtMs ?? 0).getFullYear() === year)
-      .map((j) => ({ completedAtMs: j.completedAtMs, from: j.pickup?.label ?? '', to: j.dropoff?.label ?? '', miles: Number(j.miles) || 0, fareCents: (j.fareCents ?? 0) + (j.tipCents ?? 0), purpose: j.purpose, note: j.purposeNote ?? '' }));
+      .map((j) => ({ completedAtMs: j.completedAtMs, service: RATES[j.type as JobType]?.label ?? 'Ride', from: j.pickup?.label ?? '', to: j.dropoff?.label ?? '', miles: Number(j.miles) || 0, fareCents: (j.fareCents ?? 0) + (j.tipCents ?? 0), refundedCents: j.paymentStatus === 'refunded' ? (j.fareCents ?? 0) : Number(j.refundedCents) || 0, purpose: j.purpose, note: j.purposeNote ?? '' }));
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     const purpose = req.query.purpose === 'medical' ? 'medical' : 'business';
     res.setHeader('Content-Disposition', `attachment; filename="STEARSafe-${purpose}-trips-${year}.csv"`);

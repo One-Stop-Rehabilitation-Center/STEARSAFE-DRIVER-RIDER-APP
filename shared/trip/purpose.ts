@@ -34,11 +34,13 @@ export function cleanPurpose(raw: unknown): TripPurpose {
 
 /** CSV of business trips for the rider's taxes (IRS: keep date, places, purpose, amount). */
 /** CSV of one purpose's trips for taxes: business (work travel) or medical (rides to care can count as medical expenses — ask your tax preparer). */
-export function businessTripsCsv(trips: { completedAtMs?: number; from: string; to: string; miles: number; fareCents: number; purpose?: string; note?: string }[], purpose: 'business' | 'medical' = 'business'): string {
+// Covers every STEARSafe service (rides, freight, courier, escort, food delivery): the Service column says which.
+// Amount = what was charged, plus tip, minus anything refunded (split fare, shared ride, driver-paid insurance).
+export function businessTripsCsv(trips: { completedAtMs?: number; service?: string; from: string; to: string; miles: number; fareCents: number; refundedCents?: number; purpose?: string; note?: string }[], purpose: 'business' | 'medical' = 'business'): string {
   const q = (s: string) => `"${String(s).replace(/"/g, '""')}"`;
   const rows = trips
     .filter((t) => t.purpose === purpose)
     .sort((a, b) => (a.completedAtMs ?? 0) - (b.completedAtMs ?? 0))
-    .map((t) => [new Date(t.completedAtMs ?? 0).toISOString().slice(0, 10), q(t.from), q(t.to), t.miles.toFixed(1), (t.fareCents / 100).toFixed(2), q(t.note ?? '')].join(','));
-  return [`Date,From,To,Miles,Amount (USD),${purpose === 'medical' ? 'Medical' : 'Business'} purpose note`, ...rows].join('\n');
+    .map((t) => [new Date(t.completedAtMs ?? 0).toISOString().slice(0, 10), q(t.service ?? 'Ride'), q(t.from), q(t.to), t.miles.toFixed(1), (Math.max(0, t.fareCents - (t.refundedCents ?? 0)) / 100).toFixed(2), q(t.note ?? '')].join(','));
+  return [`Date,Service,From,To,Miles,Amount (USD),${purpose === 'medical' ? 'Medical' : 'Business'} purpose note`, ...rows].join('\n');
 }
