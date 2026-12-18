@@ -6,6 +6,7 @@ import { FieldValue, type Firestore, type CollectionReference } from 'firebase-a
 import { firebase, send, requireUser } from './v1.ts';
 import { isAdminUid } from './partners.ts';
 import { usageToday } from './usage.ts';
+import { retryInsuranceRefunds } from './insuranceShare.ts';
 import { RETENTION, TRIP_DETAIL_FIELDS, daysAgo } from '../shared/privacy/retention.ts';
 
 const BATCH = 400;
@@ -53,6 +54,8 @@ export async function runCleanup(db: Firestore, nowMs = Date.now()): Promise<Rec
   n.jobSecrets = await deleteWhere(db, 'jobSecrets', 'createdAtMs', daysAgo(nowMs, 7)); // unused pickup PINs
   // Split-fare links: 30 days after they expire (only an amount and a ride id).
   n.fareSplits = await deleteWhere(db, 'fareSplits', 'expiresAtMs', daysAgo(nowMs, 30));
+  // Retry trip-insurance refunds that failed when a driver chose to pay the whole fee (same idempotency key).
+  n.insuranceRefunds = await retryInsuranceRefunds(db);
   n.carDriverInvites = await deleteWhere(db, 'carDriverInvites', 'expiresAtMs', nowMs); // unused family-driver invites
   // Food Safety Hub orders: unpaid after 24 h deleted; customer name and address wiped 24 h after the order ends.
   n.foodOrdersUnpaid = 0;

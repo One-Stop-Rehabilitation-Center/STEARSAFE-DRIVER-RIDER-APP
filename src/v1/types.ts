@@ -46,6 +46,12 @@ export interface Job {
   /** Rider's per-trip insurance (part of fareCents) and the driver's share (taken out of their pay). */
   insuranceCents?: number;
   driverInsuranceCents?: number;
+  /** Who pays the trip insurance: split (default), the driver (by choice) or the company billed for the ride. */
+  insurancePayer?: 'split' | 'driver' | 'company';
+  /** The rider's insurance share the driver chose to pay (refunded to the rider). */
+  coveredByDriverCents?: number;
+  /** STEARSafe booking fee ($2.99 from v2.17). */
+  bookingFeeCents?: number;
   seatRequest?: { seat: 'infant' | 'convertible' | 'booster'; checkoutUrl: string };
   /** Set when the rider booked ahead; missing or null means "as soon as possible". */
   scheduledForMs?: number | null;
@@ -101,6 +107,8 @@ export interface Profile {
   acceptsPets?: boolean;
   communityDiscount?: { on?: boolean };
   courtesyItems?: string[];
+  /** Driver chose to pay the whole trip insurance on rides they accept. */
+  payAllInsurance?: boolean;
   ratingSum?: number;
   ratingCount?: number;
 }

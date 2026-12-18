@@ -18,6 +18,7 @@ import { registerFoodHubRoutes } from '../server/foodhub.ts';
 import { registerRingLinkRoutes } from '../server/ringLink.ts';
 import { registerRewardRoutes } from '../server/rewards.ts';
 import { registerRideOptionRoutes } from '../server/rideOptions.ts';
+import { registerInsuranceShareRoutes } from '../server/insuranceShare.ts';
 import { monthKey as mk2 } from '../shared/rewards/tiers.ts';
 import { ringNonce } from '../shared/ring/link.ts';
 import { heartbeatPayload } from '../shared/guard/alerts.ts';
@@ -35,7 +36,7 @@ process.env.ENFORCE_MI_TNC_RULES = 'false'; // the first part tests safety featu
 const routes: { m: string; p: string; h: Function }[] = [];
 const add = (m: string, p: string | string[], h: Function) => { for (const x of [p].flat()) routes.push({ m, p: x, h }); };
 const app: any = { get: (p: string | string[], h: Function) => add('GET', p, h), post: (p: string | string[], ...hs: Function[]) => add('POST', p, hs.at(-1)!), delete: (p: string, h: Function) => add('DELETE', p, h), use: () => {} };
-registerV1Routes(app); registerRideOptionRoutes(app); registerVehicleRoutes(app); registerSafetyRoutes(app); registerComplianceRoutes(app); registerPayoutRoutes(app); registerMeetupRoutes(app); registerTripRoutes(app); registerCarShareRoutes(app); registerLanguageRoutes(app); registerGroupRoutes(app); registerDriverSignRoutes(app); registerPartnerRoutes(app); registerCleanup(app); registerVehicleAlertRoutes(app); registerSafeHomeRoutes(app); registerFoodHubRoutes(app); registerRingLinkRoutes(app); registerRewardRoutes(app);
+registerV1Routes(app); registerRideOptionRoutes(app); registerInsuranceShareRoutes(app); registerVehicleRoutes(app); registerSafetyRoutes(app); registerComplianceRoutes(app); registerPayoutRoutes(app); registerMeetupRoutes(app); registerTripRoutes(app); registerCarShareRoutes(app); registerLanguageRoutes(app); registerGroupRoutes(app); registerDriverSignRoutes(app); registerPartnerRoutes(app); registerCleanup(app); registerVehicleAlertRoutes(app); registerSafeHomeRoutes(app); registerFoodHubRoutes(app); registerRingLinkRoutes(app); registerRewardRoutes(app);
 
 async function call(m: string, url: string, uid: string, body: any = {}) {
   const [path, qs] = url.split('?');
@@ -603,7 +604,7 @@ assert.equal(r.status, 201); assert.equal(r.body.status, 'requested'); assert.eq
 let gj = (await db.collection('jobs').doc(r.body.jobId).get()).data();
 assert.equal(gj.paymentStatus, 'paid'); assert.equal(gj.billing.groupId, GID); assert.match(groupCharges.at(-1)!, /customer=cus_G1/); assert.match(groupCharges.at(-1)!, /off_session=true/);
 r = await call('GET', '/api/v1/groups/mine', G_OWNER);
-assert.equal(r.body.group.spentThisMonthCents, 2500);
+assert.equal(r.body.group.spentThisMonthCents, 2500 + 299); // fare + $2.99 booking fee
 console.log('G2 $25 ride billed straight to the group card, no checkout page, counted in monthly spending ✓');
 
 r = await gBook('gm2', 8000);
@@ -613,7 +614,7 @@ const chargesBefore = groupCharges.length;
 r = await call('POST', `/api/v1/groups/approvals/${J80}`, 'gm3', { approve: true });
 assert.equal(r.status, 403);
 r = await call('GET', '/api/v1/groups/mine', G_OWNER);
-assert.equal(r.body.pending.length, 1); assert.equal(r.body.pending[0].fareCents, 8000);
+assert.equal(r.body.pending.length, 1); assert.equal(r.body.pending[0].fareCents, 8000 + 299);
 r = await call('POST', `/api/v1/groups/approvals/${J80}`, G_OWNER, { approve: true });
 assert.equal(r.status, 200); assert.equal(groupCharges.length, chargesBefore + 1);
 gj = (await db.collection('jobs').doc(J80).get()).data();
@@ -713,8 +714,8 @@ console.log('ALL GROUP CHECKS PASSED');
   await db.collection('users').doc('seatRider').set({ name: 'Pat Parent', roles: { rider: true } }, { merge: true });
   await db.collection('quotes').doc('seatQ').set({ uid: 'seatRider', expiresAtMs: Date.now() + 60_000, type: 'ride', pickup: { label: 'Home', lat: 42.33, lng: -83.05 }, dropoff: { label: 'School', lat: 42.34, lng: -83.06 }, miles: 4, minutes: 10, fareCents: 1500, label: 'Ride', insuranceCents: 0, driverInsuranceCents: 0 });
   let s = await call('POST', '/api/v1/jobs', 'seatRider', { quoteId: 'seatQ', type: 'ride', details: { children: [{ seat: 'booster', source: 'driver' }, { seat: 'infant', source: 'own' }] } });
-  assert.equal(s.status, 201); assert.equal(s.body.fareCents, 2500);
-  assert.match(lastCheckout, /unit_amount%5D=2500|unit_amount\]=2500/);
+  assert.equal(s.status, 201); assert.equal(s.body.fareCents, 2500 + 299);
+  assert.match(lastCheckout, /unit_amount%5D=2799|unit_amount\]=2799/);
   const SJ = s.body.jobId;
   let sj = (await db.collection('jobs').doc(SJ).get()).data();
   assert.equal(sj.seatFeeCents, 1000); assert.equal(sj.driverEarningsCents, Math.round(1500 * 0.8) + 500);
@@ -740,7 +741,7 @@ console.log('ALL GROUP CHECKS PASSED');
   await call('POST', '/api/v1/stripe/webhook', 'x', { ...seatEvt, __headers: { 'stripe-signature': stripeSig(seatEvt) } });
   await call('POST', '/api/v1/stripe/webhook', 'x', { ...seatEvt, __headers: { 'stripe-signature': stripeSig(seatEvt) } });
   sj = (await db.collection('jobs').doc(SJ).get()).data();
-  assert.equal(sj.details.children.length, 3); assert.equal(sj.fareCents, 3500); assert.equal(sj.driverEarningsCents, 1200 + 1000); assert.equal(sj.seatRequest, undefined);
+  assert.equal(sj.details.children.length, 3); assert.equal(sj.fareCents, 3500 + 299); assert.equal(sj.driverEarningsCents, 1200 + 1000); assert.equal(sj.seatRequest, undefined);
   s = await call('POST', `/api/v1/jobs/${SJ}/status`, D, { status: 'in_progress', seatsBuckled: true, pin: SPIN });
   assert.equal(s.status, 200);
   console.log('CS1 driver-supplied seat adds $10 (driver earns $5); drivers without the seat can’t accept; trip can’t start until every child is buckled ✓');
@@ -759,12 +760,12 @@ console.log('ALL GROUP CHECKS PASSED');
   // A quote saved with insurance, as /api/v1/quote now returns it (12.5 mi / 24 min daytime: rider $2.17, driver $1.70).
   await db.collection('quotes').doc('insQ').set({ uid: 'insRider', expiresAtMs: Date.now() + 60_000, type: 'ride', pickup: { label: 'A', lat: 42.33, lng: -83.05 }, dropoff: { label: 'B', lat: 42.4, lng: -83.1 }, miles: 12.5, minutes: 24, fareCents: 3000, insuranceCents: 217, driverInsuranceCents: 170, night: false, label: 'Ride' });
   let s = await call('POST', '/api/v1/jobs', 'insRider', { quoteId: 'insQ', type: 'ride' });
-  assert.equal(s.status, 201); assert.equal(s.body.fareCents, 3217);
-  assert.match(lastCheckout, /unit_amount%5D=3217|unit_amount\]=3217/);
+  assert.equal(s.status, 201); assert.equal(s.body.fareCents, 3000 + 194 + 299); // fare + rider's half of $3.87 insurance + booking fee
+  assert.match(lastCheckout, /unit_amount%5D=3493|unit_amount\]=3493/);
   const IJ = s.body.jobId;
   let ij = (await db.collection('jobs').doc(IJ).get()).data();
-  assert.equal(ij.baseFareCents, 3000); assert.equal(ij.insurance.riderCents, 217);
-  assert.equal(ij.driverEarningsCents, 2400 - 170); // 80% of the fare, minus the driver's Period 3 insurance
+  assert.equal(ij.baseFareCents, 3000); assert.equal(ij.insurance.riderCents, 194); assert.equal(ij.insurance.payer, 'split'); assert.equal(ij.bookingFeeCents, 299);
+  assert.equal(ij.driverEarningsCents, 2400 - 193); // 80% of the fare, minus the driver's half of the trip insurance
   await db.collection('jobs').doc(IJ).update({ status: 'requested', paymentStatus: 'paid', paymentIntentId: 'pi_1' });
   await call('POST', `/api/v1/jobs/${IJ}/accept`, D);
   await db.collection('jobs').doc(IJ).update({ acceptedAtMs: Date.now() - 6 * 60_000 });
@@ -772,11 +773,11 @@ console.log('ALL GROUP CHECKS PASSED');
   ij = (await db.collection('jobs').doc(IJ).get()).data();
   const p2 = Math.round((2 * 0.04 + 6 * 0.015 + 0.2) * 100);
   assert.ok(Math.abs(ij.insurance.driverP2Cents - p2) <= 1, `P2 ${ij.insurance.driverP2Cents} vs ${p2}`);
-  assert.equal(ij.driverEarningsCents, 2400 - 170 - ij.insurance.driverP2Cents);
+  assert.equal(ij.driverEarningsCents, 2400 - 193 - ij.insurance.driverP2Cents);
   await call('POST', `/api/v1/jobs/${IJ}/status`, D, { status: 'in_progress', pin: (await db.collection('jobSecrets').doc(IJ).get()).data()?.pin });
   await call('POST', `/api/v1/jobs/${IJ}/status`, D, { status: 'completed', trip: { miles: 12.4, measured: true } });
   const pool = (await db.collection('insurancePool').doc(IJ).get()).data();
-  assert.equal(pool.riderCents, 217); assert.equal(pool.totalCents, 217 + 170 + ij.insurance.driverP2Cents);
+  assert.equal(pool.riderCents, 194); assert.equal(pool.totalCents, 194 + 193 + ij.insurance.driverP2Cents);
   console.log('I1 rider pays Period 3 insurance on top of the fare (shown separately); driver pays Period 3 at booking and Period 2 at pickup; every trip lands in the insurance pool ✓');
   console.log('ALL INSURANCE CHECKS PASSED');
 }
@@ -1389,10 +1390,10 @@ console.log('ALL GROUP CHECKS PASSED');
   await db.collection('users').doc('petRider').set({ name: 'Pat Rider', roles: { rider: true }, ageGroup: 'adult' });
   await quote('petQ', 'petRider');
   let r = await call('POST', '/api/v1/jobs', 'petRider', { quoteId: 'petQ', type: 'ride', details: { pet: { kind: 'dog', size: 'large' } } });
-  assert.equal(r.status, 201, JSON.stringify(r.body)); assert.equal(r.body.fareCents, 3717);
+  assert.equal(r.status, 201, JSON.stringify(r.body)); assert.equal(r.body.fareCents, 3000 + 500 + 194 + 299);
   const PJ = r.body.jobId;
   let pj = (await db.collection('jobs').doc(PJ).get()).data();
-  assert.equal(pj.petFeeCents, 500); assert.equal(pj.driverEarningsCents, 2400 + 400 - 170);
+  assert.equal(pj.petFeeCents, 500); assert.equal(pj.driverEarningsCents, 2400 + 400 - 193);
   assert.deepEqual(pj.details.pet, { kind: 'dog', size: 'large', count: 1, carrier: false });
   await db.collection('jobs').doc(PJ).update({ status: 'requested', paymentStatus: 'paid', paymentIntentId: 'pi_pet' });
   await ready('petDriver');
@@ -1405,7 +1406,7 @@ console.log('ALL GROUP CHECKS PASSED');
   // A service animal is never a pet: no fee.
   await quote('saQ', 'petRider');
   r = await call('POST', '/api/v1/jobs', 'petRider', { quoteId: 'saQ', type: 'ride', details: { serviceAnimal: true, pet: { kind: 'dog' } } });
-  assert.equal(r.body.fareCents, 3217);
+  assert.equal(r.body.fareCents, 3493);
   console.log('P1 pets: $5 fee ($4 to the driver), only drivers who accept pets; service animals always free ✓ PASSED');
 
   // P2 shared rides: two riders going the same way are matched on accept; 20% back to each.
@@ -1600,16 +1601,16 @@ console.log('ALL GROUP CHECKS PASSED');
   const q = (id: string) => db.collection('quotes').doc(id).set({ uid: 'cdRider', expiresAtMs: Date.now() + 60_000, type: 'ride', pickup: { label: 'A', lat: 42.33, lng: -83.05 }, dropoff: { label: 'B', lat: 42.4, lng: -83.1 }, miles: 12.5, minutes: 24, fareCents: 3000, insuranceCents: 217, driverInsuranceCents: 170, night: false, label: 'Ride' });
   await q('cdQ1');
   let r = await call('POST', '/api/v1/jobs', 'cdRider', { quoteId: 'cdQ1', type: 'ride', details: {} });
-  assert.equal(r.body.fareCents, 3217, 'off until turned on');
+  assert.equal(r.body.fareCents, 3493, 'off until turned on');
   r = await call('POST', '/api/v1/account/community-discount', 'cdRider', { on: true, group: 'homeless' });
   assert.equal(r.body.on, true);
   const u = (await db.collection('users').doc('cdRider').get()).data();
   assert.equal(JSON.stringify(u).includes('homeless'), false, 'which group is never stored');
   await q('cdQ2');
   r = await call('POST', '/api/v1/jobs', 'cdRider', { quoteId: 'cdQ2', type: 'ride', details: {} });
-  assert.equal(r.status, 201, JSON.stringify(r.body)); assert.equal(r.body.fareCents, 3217 - 150);
+  assert.equal(r.status, 201, JSON.stringify(r.body)); assert.equal(r.body.fareCents, 3493 - 150);
   const j = (await db.collection('jobs').doc(r.body.jobId).get()).data();
-  assert.equal(j.discountCents, 150); assert.equal(j.driverEarningsCents, 2400 - 170, 'driver paid on the full fare');
+  assert.equal(j.discountCents, 150); assert.equal(j.driverEarningsCents, 2400 - 193, 'driver paid on the full fare');
   console.log('CD1 community discount: 5% off on the rider’s word, group never stored, driver paid in full ✓ PASSED');
 }
 {
@@ -1617,7 +1618,7 @@ console.log('ALL GROUP CHECKS PASSED');
   await db.collection('users').doc('cdRider').update({ [`discountCentsUsed.${mk2()}`]: 9950 });
   await db.collection('quotes').doc('cdQ3').set({ uid: 'cdRider', expiresAtMs: Date.now() + 60_000, type: 'ride', pickup: { label: 'A', lat: 42.33, lng: -83.05 }, dropoff: { label: 'B', lat: 42.4, lng: -83.1 }, miles: 12.5, minutes: 24, fareCents: 3000, insuranceCents: 217, driverInsuranceCents: 170, night: false, label: 'Ride' });
   const r = await call('POST', '/api/v1/jobs', 'cdRider', { quoteId: 'cdQ3', type: 'ride', details: {} });
-  assert.equal(r.body.fareCents, 3217 - 50, 'only 50 cents left this month');
+  assert.equal(r.body.fareCents, 3493 - 50, 'only 50 cents left this month');
   console.log('CD2 community discount: up to $20 a ride and $100 a month ✓ PASSED');
 }
 
@@ -1659,4 +1660,28 @@ console.log('ALL GROUP CHECKS PASSED');
   r = await call('POST', '/api/v1/jobs/cSmall/accept', 'favOther', { courtesy: true });
   assert.deepEqual((await db.collection('jobs').doc('cSmall').get()).data().driverCourtesy, [], '$10 ride: no items');
   console.log('FV1 favorite driver: rider saves a driver, favorite gets the first 2 minutes, then anyone; driver id never sent to the rider ✓ PASSED');
+}
+
+// ---- Booking fee and who pays the trip insurance ----
+{
+  await db.collection('jobs').doc('cSmall').update({ status: 'completed' });
+  await db.collection('quotes').doc('insQ2').set({ uid: 'favRider', expiresAtMs: Date.now() + 60_000, type: 'ride', pickup: { label: 'A', lat: 42.33, lng: -83.05 }, dropoff: { label: 'B', lat: 42.4, lng: -83.1 }, miles: 12.5, minutes: 24, fareCents: 3000, insuranceCents: 217, driverInsuranceCents: 170, night: false, label: 'Ride' });
+  r = await call('POST', '/api/v1/jobs', 'favRider', { quoteId: 'insQ2', type: 'ride', details: {} });
+  assert.equal(r.status, 201, JSON.stringify(r.body)); assert.equal(r.body.fareCents, 3000 + 194 + 299);
+  const IJ2 = r.body.jobId;
+  await db.collection('jobs').doc(IJ2).update({ status: 'requested', paymentStatus: 'paid', paymentIntentId: 'pi_ins', requestedAtMs: Date.now() - 600_000 });
+  r = await call('POST', '/api/v1/driver/insurance', 'favOther', { payAll: true });
+  assert.equal(r.status, 200); assert.equal(r.body.payAll, true);
+  const before = refunds.length;
+  r = await call('POST', `/api/v1/jobs/${IJ2}/accept`, 'favOther');
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const j = (await db.collection('jobs').doc(IJ2).get()).data();
+  assert.equal(j.insurance.payer, 'driver'); assert.equal(j.insurance.riderCents, 0); assert.equal(j.insurance.driverCents, 387);
+  assert.equal(j.insurance.coveredByDriverCents, 194); assert.equal(j.refundedCents, 194);
+  assert.equal(j.driverEarningsCents, 2400 - 387, 'driver pays all of the trip insurance');
+  assert.equal(refunds.length - before, 1); assert.match(refunds.at(-1)!, /amount=194/);
+  // Accepting again changes nothing (the payer flips once).
+  const { driverTakesInsurance } = await import('../server/insuranceShare.ts');
+  assert.equal(await driverTakesInsurance(db as never, IJ2), 0);
+  console.log('IS1 $2.99 booking fee on every booking; trip insurance split by default; a driver who pays it all gets it taken from their pay and the rider is refunded their half once ✓ PASSED');
 }

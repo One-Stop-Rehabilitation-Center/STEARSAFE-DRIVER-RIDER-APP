@@ -73,7 +73,7 @@ export const JobCard: React.FC<{
         <div className="text-right">
           <div className="text-lg font-black text-emerald-300">{money(amount)}</div>
           <div className="text-[11px] text-neutral-400">
-            {viewer === 'driver' ? (job.driverInsuranceCents ? `your earnings, after ${money(job.driverInsuranceCents)} trip insurance` : 'your earnings') : job.paymentStatus === 'refunded' ? 'refunded' : job.paymentStatus === 'paid' ? 'paid' : 'not paid'}
+            {viewer === 'driver' ? (job.driverInsuranceCents ? `your earnings, after ${money(job.driverInsuranceCents)} trip insurance${job.insurancePayer === 'driver' ? ' (all of it, your choice)' : ' (your half)'}` : job.insurancePayer === 'company' ? 'your earnings · the rider’s company pays the trip insurance' : 'your earnings') : job.paymentStatus === 'refunded' ? 'refunded' : job.paymentStatus === 'paid' ? 'paid' : 'not paid'}
             {' · '}{job.miles} mi
           </div>
         </div>

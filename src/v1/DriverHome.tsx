@@ -27,7 +27,7 @@ import { JOB_TYPE_INFO, isLaterScheduled, money, type Job, type Profile } from '
 import { useOpenJobs } from './data';
 import { PoolStops, nextPoolJob, PetSetting, FlightCard } from './RideOptions';
 import { WeatherCard } from './WeatherCard';
-import { CourtesySetting } from './Favorites';
+import { CourtesySetting, InsuranceShareSetting } from './Favorites';
 import { favoriteMayAccept, courtesyOffered } from '../../shared/trip/favorites';
 import { cleanPet, driverTakesPet } from '../../shared/trip/rideOptions';
 import { DriverMeetup, useShareDriverLocation } from './Meetup';
@@ -379,6 +379,7 @@ export const DriverHome: React.FC<Props> = ({ profile, myJobs, speak, onEditProf
       {approved && <DriverSeatsPanel initial={profile.carSeats} />}
       {approved && <PetSetting accepts={profile.acceptsPets === true} />}
       {approved && <CourtesySetting initial={profile.courtesyItems ?? []} />}
+      {approved && <InsuranceShareSetting initial={profile.payAllInsurance === true} />}
       {myJobs.filter((j) => ((j as Job & { lostItemUntilMs?: number }).lostItemUntilMs ?? 0) > Date.now()).map((j) => (
         <section key={`lost-${j.id}`} aria-label="Lost item" className="rounded-2xl bg-amber-950 border border-amber-500 p-3 space-y-2">
           <p className="font-bold text-sm">Lost item reported on your trip to {j.dropoff?.label ?? 'drop-off'}</p>

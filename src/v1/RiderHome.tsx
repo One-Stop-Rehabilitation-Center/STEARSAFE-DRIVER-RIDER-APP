@@ -24,6 +24,7 @@ import { call, authFetch } from './api';
 import { PickupPin, TripEmergency, NeverMatch } from './TripSafety';
 import { PIN_JOB_TYPES } from '../../shared/safety/tripSafety';
 import { PURPOSES, PURPOSE_LABEL, suggestPurpose, type TripPurpose } from '../../shared/trip/purpose';
+import { BOOKING_FEE_CENTS } from '../../shared/trip/fees';
 import { apiUrl } from '../lib/api';
 import { JobCard } from './JobCard';
 import { RiderMeetup } from './Meetup';
@@ -70,6 +71,8 @@ interface Quote {
   minutes: number;
   fareCents: number;
   insuranceCents?: number;
+  insuranceTotalCents?: number;
+  bookingFeeCents?: number;
   night?: boolean;
   pickup: { label: string };
   dropoff: { label: string };
@@ -175,11 +178,14 @@ export const RiderHome: React.FC<Props> = ({ jobs, teen = false, discountOn = fa
   }, []);
 
   const seatFee = type === 'ride' ? seatCharge(cleanChildren(details.children)).feeCents : 0;
-  const insurance = quote?.insuranceCents ?? 0;
+  // Trip insurance: split with the driver, or all of it when the ride is billed to a company.
+  const companyPays = billToGroup && group?.kind === 'company';
+  const insurance = companyPays ? (quote?.insuranceTotalCents ?? quote?.insuranceCents ?? 0) : (quote?.insuranceCents ?? 0);
+  const bookingFee = quote ? (quote.bookingFeeCents ?? BOOKING_FEE_CENTS) : 0;
   const petFee = type === 'ride' && details.serviceAnimal !== true && cleanPet(details.pet) ? PET_FEE.feeCents : 0;
   // Estimate only: the server applies the discount (and its monthly limit, and never on company-paid rides).
   const discount = discountOn && !billToGroup && quote ? communityDiscountCents(quote.fareCents) : 0;
-  const total = (quote?.fareCents ?? 0) - discount + seatFee + petFee + insurance;
+  const total = (quote?.fareCents ?? 0) - discount + seatFee + petFee + insurance + bookingFee;
   const setD = (k: string, v: unknown) => {
     setDetails((p) => ({ ...p, [k]: v }));
     setQuote(null);
@@ -472,7 +478,7 @@ export const RiderHome: React.FC<Props> = ({ jobs, teen = false, discountOn = fa
             <span className="text-sm text-neutral-300">{quote.miles} mi · about {quote.minutes} min</span>
             <span className="text-2xl font-black text-emerald-300">{money(total)}</span>
           </div>
-          <p className="text-xs text-neutral-400">Fare {money(quote.fareCents)}{seatFee > 0 ? ` · car seats ${money(seatFee)}` : ''}{petFee > 0 ? ` · pet ${money(petFee)}` : ''}{discount > 0 ? ` · community discount −${money(discount)}` : ''} · trip insurance {money(insurance)}{quote.night ? ' (night rate)' : ''}. Every STEARSafe trip carries its own insurance while you’re on board.</p>
+          <p className="text-xs text-neutral-400">Fare {money(quote.fareCents)}{seatFee > 0 ? ` · car seats ${money(seatFee)}` : ''}{petFee > 0 ? ` · pet ${money(petFee)}` : ''}{discount > 0 ? ` · community discount −${money(discount)}` : ''} · booking fee {money(bookingFee)} · trip insurance {money(insurance)}{quote.night ? ' (night rate)' : ''}{companyPays ? ' (your company pays all of it)' : ' (your half; your driver pays the other half)'}. Every STEARSafe trip carries its own insurance while you’re on board{companyPays ? '' : ', and if your driver chooses to pay all of it, your half is refunded'}.</p>
           {group?.hasCard && (
             <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Who pays">
               <button role="radio" aria-checked={!billToGroup} onClick={() => setBillToGroup(false)} className={`min-h-[44px] rounded-xl text-sm font-bold ${!billToGroup ? 'bg-emerald-500 text-neutral-950' : 'bg-neutral-900 text-neutral-300'}`}>My card</button>

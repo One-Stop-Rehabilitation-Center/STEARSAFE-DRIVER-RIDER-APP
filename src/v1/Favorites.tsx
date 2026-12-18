@@ -106,3 +106,28 @@ export const CourtesyLine: React.FC<{ job: Job }> = ({ job }) => {
   if (!items.length || !['accepted', 'arrived', 'in_progress'].includes(job.status)) return null;
   return <p className="text-xs text-neutral-300">Complimentary in your driver’s car, just ask: {courtesyText(items)}.</p>;
 };
+
+/** Driver Settings: pay the whole trip insurance on rides I accept (the rider's half is refunded to them). */
+export const InsuranceShareSetting: React.FC<{ initial: boolean }> = ({ initial }) => {
+  const [payAll, setPayAll] = useState(initial);
+  const [saved, setSaved] = useState(false);
+  const flip = async () => {
+    const next = !payAll;
+    setPayAll(next);
+    setSaved(false);
+    const r = await call<{ payAll: boolean }>('/api/v1/driver/insurance', { payAll: next }).catch(() => null);
+    if (r) { setPayAll(r.payAll); setSaved(true); } else setPayAll(!next);
+  };
+  return (
+    <section aria-label="Trip insurance" className="rounded-xl bg-neutral-900 p-3 space-y-2 text-sm">
+      <p className="font-semibold">Trip insurance</p>
+      <p className="text-xs text-neutral-400">Every trip carries its own insurance. Normally you and the rider each pay half, and rides billed to a company are paid in full by the company. Your drive to the pickup is always yours.</p>
+      <label className="flex items-center gap-2 min-h-[44px]">
+        <input type="checkbox" className="w-4 h-4 accent-cyan-500" checked={payAll} onChange={() => void flip()} />
+        I pay the whole trip insurance on rides I accept (riders paying by card get their half refunded)
+      </label>
+      <p className="text-xs text-neutral-400">It comes out of your pay and shows on each job and in your trip records. Ask your tax preparer how to deduct it as a business expense.</p>
+      {saved && <p className="text-xs text-emerald-300">Saved. Applies to the next ride you accept.</p>}
+    </section>
+  );
+};

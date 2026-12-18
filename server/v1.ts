@@ -48,6 +48,8 @@ import { tryPool, handleSplitPayment } from './rideOptions.ts';
 import { communityDiscountCents, discountLeftCents } from '../shared/trip/communityDiscount.ts';
 import { FAVORITES, favoriteMayAccept, addFavorite, cleanCourtesy, courtesyOffered, type Favorite } from '../shared/trip/favorites.ts';
 import { monthKey } from '../shared/rewards/tiers.ts';
+import { BOOKING_FEE_CENTS, insuranceShares, payerForBooking } from '../shared/trip/fees.ts';
+import { groupKindFor, driverTakesInsurance } from './insuranceShare.ts';
 
 type RawBodyRequest = Request & { rawBody?: Buffer };
 
@@ -176,6 +178,8 @@ async function buildQuote(body: Record<string, unknown>) {
   const fareCents = quoteCents(type, route.miles, route.minutes);
   // Per-trip insurance (Period 3), shown as its own line before paying.
   const ins = tripInsuranceQuote(route.miles, route.minutes, Date.now());
+  // The trip's insurance is split between rider and driver by default (see shared/trip/fees.ts).
+  const shares = insuranceShares(ins.riderCents + ins.driverP3Cents, 'split');
   return {
     type,
     pickup,
@@ -183,8 +187,10 @@ async function buildQuote(body: Record<string, unknown>) {
     miles: Math.round(route.miles * 10) / 10,
     minutes: Math.round(route.minutes),
     fareCents,
-    insuranceCents: ins.riderCents,
-    driverInsuranceCents: ins.driverP3Cents,
+    insuranceCents: shares.riderCents,
+    driverInsuranceCents: shares.driverCents,
+    insuranceTotalCents: shares.riderCents + shares.driverCents,
+    bookingFeeCents: BOOKING_FEE_CENTS,
     night: ins.night,
     label: RATES[type].label,
   } as const;
@@ -480,14 +486,19 @@ export function registerV1Routes(app: Express) {
       }
       // Pet fee: added to the price, most of it to the driver.
       const pet = details.pet ? PET_FEE : { feeCents: 0, driverCents: 0 };
-      // Per-trip insurance: the rider's part is added to the price; the driver's Period 3 part comes out of their pay.
-      const ins = typeof q.insuranceCents === 'number' && typeof q.driverInsuranceCents === 'number'
+      // Per-trip insurance: split between rider and driver, or all of it paid by a company that is billed for the ride.
+      const quoted = typeof q.insuranceCents === 'number' && typeof q.driverInsuranceCents === 'number'
         ? { riderCents: q.insuranceCents, driverP3Cents: q.driverInsuranceCents, night: q.night === true }
         : tripInsuranceQuote(q.miles, q.minutes, Date.now());
+      const billedToCompany = req.body?.billTo === 'group' && (await groupKindFor(db, user.uid)) === 'company';
+      const payer = payerForBooking(billedToCompany);
+      const shares = insuranceShares(quoted.riderCents + quoted.driverP3Cents, payer);
+      const ins = { riderCents: shares.riderCents, driverP3Cents: shares.driverCents, night: quoted.night };
       // Community discount: 5% off the fare (up to $20 a ride, $100 a month), paid from STEARSafe's share, not the driver's.
       const discountCents = communityDiscountCents(q.fareCents, discountLeftCents(profile, req.body?.billTo === 'group'));
       if (discountCents > 0) await db.collection('users').doc(user.uid).update({ [`discountCentsUsed.${monthKey()}`]: FieldValue.increment(discountCents) });
-      const total = q.fareCents - discountCents + seats.feeCents + pet.feeCents + ins.riderCents;
+      // Booking fee: $2.99 on every booking, kept by STEARSafe.
+      const total = q.fareCents - discountCents + seats.feeCents + pet.feeCents + ins.riderCents + BOOKING_FEE_CENTS;
       // "Safe way home": only for someone whose safety hold is on (they can't drive their own car).
       const holdStatus = profile.safety?.hold?.status;
       const safeWayHome = req.body?.safeWayHome === true && (holdStatus === 'active' || holdStatus === 'countdown');
@@ -515,9 +526,10 @@ export function registerV1Routes(app: Express) {
         fareCents: total,
         seatFeeCents: seats.feeCents,
         petFeeCents: pet.feeCents,
+        bookingFeeCents: BOOKING_FEE_CENTS,
         discountCents,
         baseFareCents: q.fareCents,
-        insurance: { riderCents: ins.riderCents, driverCents: ins.driverP3Cents, driverP3Cents: ins.driverP3Cents, driverP2Cents: 0, night: ins.night },
+        insurance: { payer, riderCents: ins.riderCents, driverCents: ins.driverP3Cents, driverP3Cents: ins.driverP3Cents, driverP2Cents: 0, coveredByDriverCents: 0, night: ins.night },
         driverEarningsCents: Math.max(0, driverEarningsCents(q.fareCents) + seats.driverCents + pet.driverCents - ins.driverP3Cents),
         details,
         scheduledForMs: scheduled ?? null,
@@ -740,6 +752,10 @@ export function registerV1Routes(app: Express) {
       });
       // A driver who takes a job leaves the airport queue.
       await db.collection('airportQueue').doc(user.uid).delete().catch(() => {});
+      // The driver pays the whole trip insurance: refund the rider's half to their card.
+      if (driver.payAllInsurance === true) {
+        await driverTakesInsurance(db, String(req.params.id)).catch((e) => console.error('[insurance] driver-pays refund failed:', e instanceof Error ? e.message : e));
+      }
       // Shared ride: add one more rider going the same way, if there is one.
       const poolWith = await tryPool(db, String(req.params.id), user.uid).catch((e) => {
         console.error('[pool] match failed:', e instanceof Error ? e.message : e);

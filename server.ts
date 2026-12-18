@@ -24,6 +24,7 @@ import { registerSafeHomeRoutes } from './server/safeHome.ts';
 import { registerRingLinkRoutes } from './server/ringLink.ts';
 import { registerRewardRoutes } from './server/rewards.ts';
 import { registerRideOptionRoutes } from './server/rideOptions.ts';
+import { registerInsuranceShareRoutes } from './server/insuranceShare.ts';
 import { registerFoodHubRoutes } from './server/foodhub.ts';
 import type {
   BusinessCategory,
@@ -1138,6 +1139,7 @@ async function startServer() {
   registerLanguageRoutes(app);
   registerRewardRoutes(app);
   registerRideOptionRoutes(app);
+  registerInsuranceShareRoutes(app);
   registerGroupRoutes(app);
   registerDriverSignRoutes(app);
   registerPartnerRoutes(app);

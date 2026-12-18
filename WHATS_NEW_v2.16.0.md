@@ -106,3 +106,11 @@ Your Ring console said "Unable to deliver authorisation code". The old code coul
 - **Favorite drivers:** after a finished ride, "Save [name] as a favorite driver" (up to 10, removable in Settings). When booking, "Ask [name] first": only that driver sees the request for 2 minutes, then every driver does, so the ride is never held up. Kept on the rider's account; drivers never see who saved them, and the app never receives a driver's account id. A blocked driver can't be a favorite.
 - **Complimentary items (driver Settings):** water, mints or gum, sealed snacks, phone chargers, face masks, tissues, umbrella. Only on rides over $10: the driver chooses "Accept with complimentary items" or "Accept without", and the rider sees "Complimentary in your driver's car, just ask: …" only when the driver chose "with". Free only, sealed store-bought food only, offered when asked.
 - **Weather card (in Michigan):** links to the National Weather Service Detroit radar and MDOT Mi Drive live traffic.
+
+## Booking fee and who pays the trip insurance (Jeanell's decision, Dec 17)
+- **$2.99 booking fee** on every booking, shown as its own line before paying and on the receipt. STEARSafe keeps it; it is never discounted and never comes out of the driver's pay.
+- **Trip insurance is split** between rider and driver by default (rider pays the odd cent). Riders see "your half; your driver pays the other half" before paying; drivers see "after $X trip insurance (your half)" on each job.
+- **Drivers can pay all of it** (Settings → Trip insurance). On rides paid by card, the rider's half is refunded to them when that driver accepts, once, and it comes out of the driver's pay. Failed refunds are retried by the daily cleanup.
+- **Companies pay all of it** on rides billed to a company group; the driver pays none. The driver's drive to the pickup is always the driver's.
+- Receipts now also show the pet fee, community discount and refunds correctly on the phone (those fields weren't reaching the app before).
+- Tests: tests/fees.test.ts; end-to-end check IS1; fare checks updated for the fee and the split.
