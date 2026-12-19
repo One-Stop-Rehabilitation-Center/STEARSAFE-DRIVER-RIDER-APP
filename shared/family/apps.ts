@@ -27,9 +27,9 @@ export const FAMILY: FamilyApp[] = [
  */
 export const ONE_STOP = {
   name: 'One Stop Rehabilitation Center',
-  tagline: 'Our nonprofit partner, a 501(c)(3) public charity (EIN on file). Every donation made through our apps goes to One Stop and is tax-deductible as the law allows.',
+  tagline: 'Our nonprofit partner, a 501(c)(3) public charity (EIN 85-3488624). Donations fund One Stop’s opening: its building, staff and programs. Every gift goes to One Stop through Givebutter and is tax-deductible as the law allows.',
   /** From One Stop's IRS determination letter (Letter 947, Dec 23, 2020): 501(c)(3), public charity 509(a)(2), gifts deductible. */
-  ein: 'on file',
+  ein: '85-3488624',
   /** Shown while One Stop is not open yet and has no donation page. */
   openingSoonTagline: 'Our nonprofit partner is opening soon: job training, rides to work, meals, housing help and childcare for Detroit families. Get updates on opening day and how to give.',
   url: 'https://onestoprehabilitationcenters.org',

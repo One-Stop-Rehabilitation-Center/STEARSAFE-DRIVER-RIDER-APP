@@ -123,3 +123,4 @@ Your Ring console said "Unable to deliver authorisation code". The old code coul
 ## Privacy sweep (Jeanell, Dec 18: remove anything that could cause harm, liability or fraud)
 - Removed the STEARSafe tax ID from the old merchant contract screen and One Stop's tax ID from the family-of-apps card ("EIN on file").
 - New guard test (tests/noPrivateData.test.ts) fails if a tax ID, SSN, PTIN, federal registration number, the founder's NPN or home address, or a legal document file ever appears in the app. Same guard added to T.E.A.R.S. and the Odyssey.
+- One Stop's EIN (85-3488624) is back on the One Stop donation card: One Stop takes donations through Givebutter to fund its opening (building, staff, programs), its EIN is public by law, and donors need it. The guard test allows that one number only.

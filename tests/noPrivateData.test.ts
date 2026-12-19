@@ -11,7 +11,9 @@ const SKIP = new Set(['node_modules', '.git', 'dist', 'dev-dist', 'tests', 'andr
 const TEXT = new Set(['.ts', '.tsx', '.js', '.mjs', '.json', '.html', '.css', '.txt', '.svg', '.webmanifest']);
 const DOC_NAME = /(EIN_COPY|CP.?575|SS-?4|W-?9|W-?12|PTIN|Insurance_License|Broker_cert|passport|drivers?_licen[cs]e|Patent_Application|patent__|Licensing_and_Management_System|contract|agreement|Vince)/i;
 const PATTERNS: [RegExp, string][] = [
-  [/\b\d{2}-\d{7}\b/, 'a tax ID (EIN/TIN) number'],
+  // One exception: One Stop Rehabilitation Center's EIN. It is a 501(c)(3) taking donations (Givebutter), its EIN is
+  // public by law, and donors need it for their tax records.
+  [/\b(?!85-3488624\b)\d{2}-\d{7}\b/, 'a tax ID (EIN/TIN) number'],
   [/\b\d{3}-\d{2}-\d{4}\b/, 'a Social Security number'],
   [/\bP0\d{7}\b/, 'a PTIN'],
   [/\b(UEI|D-U-N-S|DUNS|DLN|FRN)\s*(Number|#|:)?\s*:?\s*#?[A-Z0-9]{9,14}\b/, 'a federal registration number'],
